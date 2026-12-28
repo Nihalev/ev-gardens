@@ -1,0 +1,26 @@
+<div class="container-fluid g-0 p-3">
+  <div class="row g-3 align-items-center">
+    <div class="col-sm-3 col-md-2 d-flex justify-content-center align-items-center">
+      @if (plant().product_image; as imageSrc) {
+        <img [src]="imageSrc" [alt]="plant().product_name" class="product-image" />
+      } @else {
+        <div class="image-placeholder" aria-label="No plant image">No image</div>
+      }
+    </div>
+
+    <div class="col-sm-9 col-md-7 text-center text-md-start">
+      <span class="name">{{ plant().product_name | titlecase }}</span>
+    </div>
+
+    <div class="col-12 col-md-3 d-flex justify-content-center justify-content-md-end">
+      <div class="btn-group" role="group" aria-label="Plant actions">
+        <button type="button" class="btn btn-outline-success" (click)="onEditClicked()">
+          Edit
+        </button>
+        <button type="button" class="btn btn-outline-danger" (click)="onDeleteClicked()">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
