@@ -20,6 +20,7 @@ export class PlantService {
   }
 
   deletePlant(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}${id}`);
+    const normalizedBase = this.baseUrl.endsWith('/') ? this.baseUrl : `${this.baseUrl}/`;
+    return this.http.delete<void>(`${normalizedBase}${id}/`);
   }
 }

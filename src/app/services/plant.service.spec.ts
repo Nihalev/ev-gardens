@@ -57,7 +57,7 @@ describe('PlantService', () => {
       complete: () => (completed = true),
     });
 
-    const req = httpMock.expectOne(`${environment.apiUrl}42`);
+    const req = httpMock.expectOne(`${environment.apiUrl}42/`);
     expect(req.request.method).toBe('DELETE');
     req.flush(null);
 

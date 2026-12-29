@@ -22,7 +22,7 @@ Navigate to `http://localhost:4200/`.
 npm run build
 ```
 
-Production build output is written to `dist/ev-gardens/`.
+Production build output is written to `dist/ev-gardens/browser/`.
 
 ## Unit Tests
 

@@ -56,7 +56,7 @@ describe('App', () => {
     expect(names).toEqual(['Tulip']);
 
     app.removePlant(2);
-    const delReq = httpMock.expectOne(`${environment.apiUrl}2`);
+    const delReq = httpMock.expectOne(`${environment.apiUrl}2/`);
     expect(delReq.request.method).toBe('DELETE');
     delReq.flush(null);
     await fixture.whenStable();
