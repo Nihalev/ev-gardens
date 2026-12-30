@@ -21,7 +21,9 @@ describe('App', () => {
     );
 
   const authenticate = (): void => {
-    TestBed.inject(AuthService).session.set({ access_token: 'test-token' } as never);
+    const auth = TestBed.inject(AuthService);
+    auth.session.set({ access_token: 'test-token' } as never);
+    auth.role.set('admin');
   };
 
   beforeEach(async () => {

@@ -27,6 +27,11 @@ main {
   justify-content: flex-end;
 }
 
+.admin-panel {
+  background: #eef7f0;
+  border: 1px solid #c9e6d0;
+}
+
 .search-input {
   flex: 1 1 220px;
   max-width: 380px;

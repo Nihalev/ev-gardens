@@ -72,6 +72,8 @@ export class App implements OnInit {
   protected readonly authBusy = signal(false);
   protected readonly authError = signal<string | null>(null);
   protected readonly authMessage = signal<string | null>(null);
+  protected readonly adminPanelOpen = signal(false);
+  protected readonly csvBusy = signal(false);
 
   protected readonly plantForm = this.fb.group({
     product_name: ['', [Validators.required]],
@@ -239,7 +241,7 @@ export class App implements OnInit {
   }
 
   openAddModal(): void {
-    if (!this.requireAuthentication()) {
+    if (!this.requireAdmin()) {
       return;
     }
     this.captureFocus();
@@ -248,7 +250,7 @@ export class App implements OnInit {
   }
 
   openEditModal(plant: Plant): void {
-    if (!this.requireAuthentication()) {
+    if (!this.requireAdmin()) {
       return;
     }
     this.captureFocus();
@@ -279,7 +281,7 @@ export class App implements OnInit {
   }
 
   requestDelete(plant: Plant): void {
-    if (!this.requireAuthentication()) {
+    if (!this.requireAdmin()) {
       return;
     }
     if (plant.id === undefined) {
@@ -347,6 +349,64 @@ export class App implements OnInit {
   async signOut(): Promise<void> {
     await this.authService.signOut();
     this.showToast('Signed out.', 'success');
+  }
+
+  toggleAdminPanel(): void {
+    this.adminPanelOpen.update((open) => !open);
+  }
+
+  exportCsv(): void {
+    const headers = [
+      'product_name',
+      'category',
+      'light_requirement',
+      'watering_frequency',
+      'description',
+      'next_watering_date',
+      'product_image',
+    ];
+    const rows = this.plants().map((plant) =>
+      headers.map((header) => this.csvEscape(String(plant[header as keyof Plant] ?? ''))).join(','),
+    );
+    const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'ev-gardens-plants.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async importCsv(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.csvBusy.set(true);
+    try {
+      const rows = this.parseCsv(await file.text());
+      const imported: Plant[] = [];
+      for (const row of rows) {
+        const name = row['product_name']?.trim();
+        if (!name) continue;
+        const created = await this.plantService.addPlant({
+          product_name: name,
+          product_image: row['product_image']?.trim() || '',
+          category: row['category']?.trim() || 'Other',
+          light_requirement: row['light_requirement']?.trim() || '',
+          watering_frequency: row['watering_frequency']?.trim() || '',
+          description: row['description']?.trim() || '',
+          next_watering_date: row['next_watering_date']?.trim() || null,
+        }).toPromise();
+        if (created) imported.push(created);
+      }
+      this.plants.update((list) => [...imported, ...list]);
+      this.showToast(`Imported ${imported.length} plant(s).`, 'success');
+    } catch {
+      this.showToast('CSV import failed. Check the file and try again.', 'danger');
+    } finally {
+      this.csvBusy.set(false);
+    }
   }
 
   onDeleteBackdropClick(event: MouseEvent): void {
@@ -530,11 +590,49 @@ export class App implements OnInit {
     }, TOAST_DURATION_MS);
   }
 
-  private requireAuthentication(): boolean {
-    if (this.authService.isAuthenticated()) {
+  private csvEscape(value: string): string {
+    return /[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+  }
+
+  private parseCsv(text: string): Record<string, string>[] {
+    const lines = text.split(/\r?\n/).filter((line) => line.trim());
+    if (lines.length < 2) return [];
+    const parseLine = (line: string): string[] => {
+      const values: string[] = [];
+      let value = '';
+      let quoted = false;
+      for (let i = 0; i < line.length; i += 1) {
+        const char = line[i];
+        if (char === '"' && quoted && line[i + 1] === '"') {
+          value += '"';
+          i += 1;
+        } else if (char === '"') {
+          quoted = !quoted;
+        } else if (char === ',' && !quoted) {
+          values.push(value);
+          value = '';
+        } else {
+          value += char;
+        }
+      }
+      values.push(value);
+      return values;
+    };
+    const headers = parseLine(lines[0]);
+    return lines.slice(1).map((line) =>
+      Object.fromEntries(parseLine(line).map((value, index) => [headers[index], value])),
+    );
+  }
+
+  private requireAdmin(): boolean {
+    if (!this.authService.isAuthenticated()) {
+      this.openLogin();
+      return false;
+    }
+    if (this.authService.isAdmin()) {
       return true;
     }
-    this.openLogin();
+    this.showToast('Administrator access is required to manage plants.', 'danger');
     return false;
   }
 

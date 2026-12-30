@@ -12,11 +12,19 @@ export class AuthService {
   );
 
   readonly session = signal<Session | null>(null);
+  readonly role = signal<'admin' | 'user' | null>(null);
   readonly isAuthenticated = computed(() => this.session() !== null);
+  readonly isAdmin = computed(() => this.role() === 'admin');
 
   constructor() {
-    this.client.auth.getSession().then(({ data }) => this.session.set(data.session));
-    this.client.auth.onAuthStateChange((_event, session) => this.session.set(session));
+    this.client.auth.getSession().then(({ data }) => {
+      this.session.set(data.session);
+      void this.refreshRole();
+    });
+    this.client.auth.onAuthStateChange((_event, session) => {
+      this.session.set(session);
+      void this.refreshRole();
+    });
   }
 
   async signIn(email: string, password: string): Promise<AuthResponse> {
@@ -29,6 +37,24 @@ export class AuthService {
 
   async signOut(): Promise<void> {
     await this.client.auth.signOut();
+    this.role.set(null);
+  }
+
+  async refreshRole(): Promise<void> {
+    const token = this.accessToken();
+    if (!token) {
+      this.role.set(null);
+      return;
+    }
+    try {
+      const response = await fetch(environment.authUrl, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const payload = (await response.json()) as { role?: 'admin' | 'user' };
+      this.role.set(payload.role ?? 'user');
+    } catch {
+      this.role.set('user');
+    }
   }
 
   async uploadPlantImage(file: File): Promise<string> {
