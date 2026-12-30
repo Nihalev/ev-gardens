@@ -49,12 +49,6 @@ interface OfflineMutation {
   createdAt: string;
 }
 
-interface CalendarDay {
-  date: string;
-  day: number;
-  plants: Plant[];
-}
-
 @Component({
   selector: 'app-root',
   imports: [ReactiveFormsModule, Header, PlantCard, DatePipe, KeyValuePipe, CurrencyPipe, PercentPipe],
@@ -125,7 +119,6 @@ export class App implements OnInit {
   protected readonly climate = signal<ClimateData | null>(null);
   protected readonly healthIssues = signal<HealthIssue[]>([]);
   protected readonly healthIssueLoading = signal(false);
-  protected readonly calendarMonth = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 
   protected readonly plantForm = this.fb.group({
     product_name: ['', [Validators.required]],
@@ -181,27 +174,6 @@ export class App implements OnInit {
   protected readonly inventoryValue = computed(() =>
     this.plants().reduce((total, plant) => total + (plant.purchase_price || 0), 0),
   );
-
-  protected readonly calendarLabel = computed(() =>
-    this.calendarMonth().toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
-  );
-  protected readonly calendarDays = computed<CalendarDay[]>(() => {
-    const month = this.calendarMonth();
-    const year = month.getFullYear();
-    const monthIndex = month.getMonth();
-    const count = new Date(year, monthIndex + 1, 0).getDate();
-    return Array.from({ length: count }, (_, index) => {
-      const day = index + 1;
-      const date = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      return {
-        date,
-        day,
-        plants: this.plants().filter((plant) =>
-          plant.next_watering_date === date || plant.next_fertilizing_date === date,
-        ),
-      };
-    });
-  });
 
   protected readonly filteredPlants = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
@@ -640,11 +612,6 @@ export class App implements OnInit {
 
   onCollectionChange(value: string): void {
     this.collectionFilter.set(value || 'all');
-  }
-
-  changeCalendarMonth(offset: number): void {
-    const current = this.calendarMonth();
-    this.calendarMonth.set(new Date(current.getFullYear(), current.getMonth() + offset, 1));
   }
 
   requestHealthEntry(plant: Plant): void {
