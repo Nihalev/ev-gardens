@@ -9,13 +9,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe, KeyValuePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, KeyValuePipe, PercentPipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Header } from './header/header';
 import { Plant } from './models/plant.model';
 import { PlantCard } from './plant-card/plant-card';
 import { firstValueFrom } from 'rxjs';
-import { AuditLog, CareStats, HealthEntry, PlantService } from './services/plant.service';
+import { AuditLog, CareStats, HealthEntry, IdentificationSuggestion, PlantService } from './services/plant.service';
 import { AuthService } from './services/auth.service';
 import { compressImageFile } from './utils/image-compression';
 
@@ -57,7 +57,7 @@ interface CalendarDay {
 
 @Component({
   selector: 'app-root',
-  imports: [ReactiveFormsModule, Header, PlantCard, DatePipe, KeyValuePipe],
+  imports: [ReactiveFormsModule, Header, PlantCard, DatePipe, KeyValuePipe, CurrencyPipe, PercentPipe],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -115,6 +115,13 @@ export class App implements OnInit {
   protected readonly syncConflicts = signal<OfflineConflict[]>([]);
   protected readonly notificationsEnabled = signal(false);
   protected readonly offline = signal(false);
+  protected readonly locale = signal<'en' | 'fr' | 'es'>(
+    (typeof window !== 'undefined' ? localStorage.getItem('ev-gardens-language') : null) as 'en' | 'fr' | 'es' || 'en',
+  );
+  protected readonly identificationSuggestions = signal<IdentificationSuggestion[]>([]);
+  protected readonly identifying = signal(false);
+  protected readonly teamInviteEmail = signal('');
+  protected readonly teamInviteRole = signal<'viewer' | 'editor'>('viewer');
   protected readonly calendarMonth = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 
   protected readonly plantForm = this.fb.group({
@@ -130,6 +137,12 @@ export class App implements OnInit {
     inventory_status: ['owned'],
     health_notes: [''],
     collection: [''],
+    purchase_price: [''],
+    purchase_date: [''],
+    location: [''],
+    supplier_url: [''],
+    wishlist_url: [''],
+    scientific_name: [''],
   });
 
   protected readonly authForm = this.fb.group({
@@ -154,6 +167,18 @@ export class App implements OnInit {
     'all',
     ...new Set(this.plants().map((plant) => plant.collection || 'Unsorted')),
   ]);
+  protected readonly overduePlants = computed(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return this.plants().filter((plant) =>
+      (plant.next_watering_date && plant.next_watering_date < today) ||
+      (plant.next_fertilizing_date && plant.next_fertilizing_date < today),
+    );
+  });
+
+  protected readonly inventoryValue = computed(() =>
+    this.plants().reduce((total, plant) => total + (plant.purchase_price || 0), 0),
+  );
+
   protected readonly calendarLabel = computed(() =>
     this.calendarMonth().toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
   );
@@ -182,7 +207,14 @@ export class App implements OnInit {
       ? list.filter((plant) => plant.product_name.toLowerCase().includes(query))
       : [...list];
     const tagged = query
-      ? filtered.filter((plant) => (plant.tags || []).some((tag) => tag.toLowerCase().includes(query)) || plant.product_name.toLowerCase().includes(query))
+      ? filtered.filter((plant) =>
+          (plant.tags || []).some((tag) => tag.toLowerCase().includes(query)) ||
+          plant.product_name.toLowerCase().includes(query) ||
+          (plant.scientific_name || '').toLowerCase().includes(query) ||
+          (plant.location || '').toLowerCase().includes(query) ||
+          (plant.collection || '').toLowerCase().includes(query) ||
+          (plant.health_notes || '').toLowerCase().includes(query)
+        )
       : filtered;
     const category = this.categoryFilter();
     const categoryFiltered =
@@ -248,6 +280,71 @@ export class App implements OnInit {
       });
       window.addEventListener('offline', () => this.offline.set(true));
     }
+  }
+
+  setLocale(locale: string): void {
+    if (locale !== 'en' && locale !== 'fr' && locale !== 'es') return;
+    this.locale.set(locale);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('ev-gardens-language', locale);
+    }
+  }
+
+  sharePlant(plant: Plant): void {
+    if (!plant.id) return;
+    this.plantService.sharePlant(plant.id).subscribe({
+      next: ({ token }) => {
+        const url = `${window.location.origin}/share/${token}`;
+        void navigator.clipboard?.writeText(url);
+        this.showToast('Public share link copied.', 'success');
+      },
+      error: () => this.showToast('Could not create a share link.', 'danger'),
+    });
+  }
+
+  qrUrl(plant: Plant): string {
+    if (!plant.public_share_token) return '';
+    const url = `${window.location.origin}/share/${plant.public_share_token}`;
+    return `https://quickchart.io/qr?text=${encodeURIComponent(url)}&size=240`;
+  }
+
+  identifyPlant(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.identifying.set(true);
+    this.plantService.identifyPlant(file).subscribe({
+      next: (suggestions) => {
+        this.identificationSuggestions.set(suggestions);
+        this.identifying.set(false);
+      },
+      error: () => {
+        this.identifying.set(false);
+        this.showToast('PlantNet identification is unavailable. Check the API key.', 'danger');
+      },
+    });
+  }
+
+  applyIdentification(suggestion: IdentificationSuggestion): void {
+    this.plantForm.controls.scientific_name.setValue(suggestion.scientific_name);
+    this.identificationSuggestions.set([]);
+  }
+
+  setTeamInviteRole(role: string): void {
+    this.teamInviteRole.set(role === 'editor' ? 'editor' : 'viewer');
+  }
+
+  inviteTeamMember(): void {
+    const email = this.teamInviteEmail().trim();
+    if (!email) return;
+    this.plantService.inviteTeamMember(email, this.teamInviteRole()).subscribe({
+      next: (invite) => {
+        void navigator.clipboard?.writeText(invite.invite_url);
+        this.teamInviteEmail.set('');
+        this.showToast('Team invite link copied.', 'success');
+      },
+      error: () => this.showToast('Could not create the team invite.', 'danger'),
+    });
   }
 
   enableCareNotifications(): void {
@@ -589,6 +686,12 @@ export class App implements OnInit {
       this.plantForm.controls.inventory_status.setValue(plant.inventory_status || 'owned');
       this.plantForm.controls.health_notes.setValue(plant.health_notes || '');
       this.plantForm.controls.collection.setValue(plant.collection || '');
+      this.plantForm.controls.purchase_price.setValue(plant.purchase_price?.toString() || '');
+      this.plantForm.controls.purchase_date.setValue(plant.purchase_date || '');
+      this.plantForm.controls.location.setValue(plant.location || '');
+      this.plantForm.controls.supplier_url.setValue(plant.supplier_url || '');
+      this.plantForm.controls.wishlist_url.setValue(plant.wishlist_url || '');
+      this.plantForm.controls.scientific_name.setValue(plant.scientific_name || '');
     this.modalOpen.set(true);
   }
 
@@ -904,6 +1007,12 @@ export class App implements OnInit {
       inventory_status: this.plantForm.controls.inventory_status.value as Plant['inventory_status'],
       health_notes: this.plantForm.controls.health_notes.value.trim(),
       collection: this.plantForm.controls.collection.value.trim(),
+      purchase_price: this.plantForm.controls.purchase_price.value ? Number(this.plantForm.controls.purchase_price.value) : null,
+      purchase_date: this.plantForm.controls.purchase_date.value || null,
+      location: this.plantForm.controls.location.value.trim(),
+      supplier_url: this.plantForm.controls.supplier_url.value.trim(),
+      wishlist_url: this.plantForm.controls.wishlist_url.value.trim(),
+      scientific_name: this.plantForm.controls.scientific_name.value.trim(),
     };
 
     if (current?.id !== undefined) {
@@ -922,6 +1031,12 @@ export class App implements OnInit {
            inventory_status: this.plantForm.controls.inventory_status.value as Plant['inventory_status'],
            health_notes: this.plantForm.controls.health_notes.value.trim(),
            collection: this.plantForm.controls.collection.value.trim(),
+           purchase_price: this.plantForm.controls.purchase_price.value ? Number(this.plantForm.controls.purchase_price.value) : null,
+           purchase_date: this.plantForm.controls.purchase_date.value || null,
+           location: this.plantForm.controls.location.value.trim(),
+           supplier_url: this.plantForm.controls.supplier_url.value.trim(),
+           wishlist_url: this.plantForm.controls.wishlist_url.value.trim(),
+           scientific_name: this.plantForm.controls.scientific_name.value.trim(),
           ...(newImage ? { product_image: newImage } : {}),
         };
 

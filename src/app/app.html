@@ -95,6 +95,17 @@
         />
 
         <select
+          class="form-select language-select"
+          aria-label="Language"
+          [value]="locale()"
+          (change)="setLocale(languageSelect.value)"
+          #languageSelect
+        >
+          <option value="en">English</option>
+          <option value="fr">Français</option>
+          <option value="es">Español</option>
+        </select>
+        <select
           class="form-select sort-select"
           aria-label="Sort plants"
           [value]="sortBy()"
@@ -128,6 +139,18 @@
         </button>
       </div>
     </div>
+
+    @if (overduePlants().length > 0) {
+      <section class="alert alert-warning mt-3" aria-labelledby="overdueTitle">
+        <h2 id="overdueTitle" class="h6">Low-stock/overdue dashboard</h2>
+        <p class="mb-1">{{ overduePlants().length }} plant(s) have overdue watering or fertilizing care.</p>
+        <div class="d-flex flex-wrap gap-2">
+          @for (plant of overduePlants(); track plant.id) {
+            <button type="button" class="btn btn-sm btn-outline-warning" (click)="openDetails(plant)">{{ plant.product_name }}</button>
+          }
+        </div>
+      </section>
+    }
 
     <section class="care-calendar mt-4" aria-labelledby="careCalendarTitle">
       <div class="d-flex align-items-center justify-content-between mb-2">
@@ -169,6 +192,7 @@
               <span><strong>{{ stats.needs_watering }}</strong> watering dates</span>
               <span><strong>{{ stats.needs_fertilizing }}</strong> fertilizing dates</span>
               <span><strong>{{ stats.activity_count }}</strong> journal entries</span>
+              <span><strong>{{ inventoryValue() | currency }}</strong> inventory value</span>
             </div>
             <div class="small text-secondary mt-2">
               Categories:
@@ -191,6 +215,30 @@
                 (change)="importCsv($event)"
               />
             </label>
+          </div>
+        </div>
+        <div class="row g-2 mt-2">
+          <div class="col-lg-6">
+            <label for="identificationImage" class="form-label small">Identify a plant with PlantNet</label>
+            <input id="identificationImage" type="file" accept="image/*" class="form-control form-control-sm" (change)="identifyPlant($event)" />
+            @if (identifying()) { <p class="small mt-2 mb-0">Identifying plant...</p> }
+            @for (suggestion of identificationSuggestions(); track suggestion.scientific_name) {
+              <button type="button" class="btn btn-sm btn-outline-success me-1 mt-2" (click)="applyIdentification(suggestion)">
+                {{ suggestion.scientific_name }} ({{ suggestion.confidence | percent:'1.0-1' }})
+              </button>
+            }
+          </div>
+          <div class="col-lg-6">
+            <label for="teamInviteEmail" class="form-label small">Invite team member</label>
+            <div class="d-flex gap-2">
+              <input id="teamInviteEmail" type="email" class="form-control form-control-sm" placeholder="member@example.com" [value]="teamInviteEmail()" (input)="teamInviteEmail.set(inviteEmail.value)" #inviteEmail />
+              <select class="form-select form-select-sm" aria-label="Invite role" [value]="teamInviteRole()" (change)="setTeamInviteRole(inviteRole.value)" #inviteRole>
+                <option value="viewer">Viewer</option>
+                <option value="editor">Editor</option>
+              </select>
+              <button type="button" class="btn btn-sm btn-primary" (click)="inviteTeamMember()">Invite</button>
+            </div>
+            <div class="form-text">Creates a one-time copyable invite link.</div>
           </div>
         </div>
         @if (syncConflicts().length > 0) {
@@ -518,6 +566,34 @@
               </div>
             </div>
 
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label for="purchasePrice" class="form-label">Purchase value</label>
+                <input id="purchasePrice" type="number" min="0" step="0.01" class="form-control" formControlName="purchase_price" />
+              </div>
+              <div class="col-md-4">
+                <label for="purchaseDate" class="form-label">Purchase date</label>
+                <input id="purchaseDate" type="date" class="form-control" formControlName="purchase_date" />
+              </div>
+              <div class="col-md-4">
+                <label for="plantLocation" class="form-label">Location</label>
+                <input id="plantLocation" type="text" class="form-control" placeholder="Living room" formControlName="location" />
+              </div>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label for="supplierUrl" class="form-label">Supplier URL</label>
+                <input id="supplierUrl" type="url" class="form-control" placeholder="https://..." formControlName="supplier_url" />
+              </div>
+              <div class="col-md-4">
+                <label for="wishlistUrl" class="form-label">Wishlist URL</label>
+                <input id="wishlistUrl" type="url" class="form-control" placeholder="https://..." formControlName="wishlist_url" />
+              </div>
+              <div class="col-md-4">
+                <label for="scientificName" class="form-label">Scientific name</label>
+                <input id="scientificName" type="text" class="form-control" placeholder="Monstera deliciosa" formControlName="scientific_name" />
+              </div>
+            </div>
             <div class="mb-3">
               <label for="healthNotes" class="form-label">Current health notes</label>
               <textarea id="healthNotes" class="form-control" rows="2" placeholder="Current condition or concerns" formControlName="health_notes"></textarea>
@@ -624,6 +700,21 @@
             }
             @if (plant.health_notes) {
               <p><strong>Health:</strong> {{ plant.health_notes }}</p>
+            }
+            @if (plant.location) { <p><strong>Location:</strong> {{ plant.location }}</p> }
+            @if (plant.purchase_price !== null && plant.purchase_price !== undefined) {
+              <p><strong>Purchase value:</strong> {{ plant.purchase_price | currency }}</p>
+            }
+            @if (plant.wishlist_url) {
+              <p><a [href]="plant.wishlist_url" target="_blank" rel="noopener">Purchase / wishlist link</a></p>
+            }
+            @if (authService.canManage()) {
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="sharePlant(plant)">Copy share link</button>
+                @if (plant.public_share_token) {
+                  <img [src]="qrUrl(plant)" [alt]="'QR label for ' + plant.product_name" width="120" height="120" />
+                }
+              </div>
             }
             @if (authService.isAdmin() && plant.id) {
               <button type="button" class="btn btn-outline-success mb-3" (click)="requestHealthEntry(plant)">Open health journal</button>

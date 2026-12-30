@@ -13,4 +13,12 @@ export interface Plant {
   inventory_status?: 'owned' | 'wishlist' | 'available' | 'archived';
   health_notes?: string;
   collection?: string;
+  public_share_token?: string | null;
+  purchase_price?: number | null;
+  purchase_date?: string | null;
+  location?: string;
+  supplier_url?: string;
+  wishlist_url?: string;
+  scientific_name?: string;
+  identification_confidence?: number | null;
 }

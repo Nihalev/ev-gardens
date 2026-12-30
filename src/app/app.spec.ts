@@ -167,6 +167,12 @@ describe('App', () => {
       inventory_status: 'owned',
       health_notes: '',
       collection: '',
+      purchase_price: null,
+      purchase_date: null,
+      location: '',
+      supplier_url: '',
+      wishlist_url: '',
+      scientific_name: '',
     });
     patchReq.flush({
       status: 'success',
