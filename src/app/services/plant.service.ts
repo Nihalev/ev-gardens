@@ -36,6 +36,8 @@ export interface CareStats {
   wishlist: number;
   needs_watering: number;
   needs_fertilizing: number;
+  activity_count: number;
+  category_breakdown: Record<string, number>;
 }
 
 function unwrapPlants(response: PlantsApiResponse): Plant[] {

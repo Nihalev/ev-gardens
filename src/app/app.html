@@ -122,6 +122,31 @@
       </div>
     </div>
 
+    <section class="care-calendar mt-4" aria-labelledby="careCalendarTitle">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <h2 id="careCalendarTitle" class="h5 mb-0">Care calendar</h2>
+        <div class="btn-group" role="group" aria-label="Change calendar month">
+          <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="Previous month" (click)="changeCalendarMonth(-1)">‹</button>
+          <span class="btn btn-sm btn-outline-secondary disabled" aria-live="polite">{{ calendarLabel() }}</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="Next month" (click)="changeCalendarMonth(1)">›</button>
+        </div>
+      </div>
+      <div class="calendar-grid" role="grid" aria-label="Monthly plant care schedule">
+        @for (day of calendarDays(); track day.date) {
+          <div class="calendar-day" role="gridcell" [class.has-care]="day.plants.length > 0">
+            <strong>{{ day.day }}</strong>
+            @for (plant of day.plants; track plant.id) {
+              <button type="button" class="calendar-plant" (click)="openDetails(plant)">
+                {{ plant.product_name }}
+                @if (plant.next_watering_date === day.date) { <span aria-label="watering">💧</span> }
+                @if (plant.next_fertilizing_date === day.date) { <span aria-label="fertilizing">🌿</span> }
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
     @if (authService.isAdmin() && adminPanelOpen()) {
       <section class="admin-panel mt-3 p-3 rounded" aria-labelledby="adminPanelTitle">
         <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
@@ -136,6 +161,13 @@
               <span><strong>{{ stats.wishlist }}</strong> wishlist</span>
               <span><strong>{{ stats.needs_watering }}</strong> watering dates</span>
               <span><strong>{{ stats.needs_fertilizing }}</strong> fertilizing dates</span>
+              <span><strong>{{ stats.activity_count }}</strong> journal entries</span>
+            </div>
+            <div class="small text-secondary mt-2">
+              Categories:
+              @for (category of stats.category_breakdown | keyvalue; track category.key) {
+                <span class="badge text-bg-light ms-1">{{ category.key }} {{ category.value }}</span>
+              }
             </div>
           }
           <div class="d-flex gap-2">

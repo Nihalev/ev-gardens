@@ -32,6 +32,43 @@ main {
   border: 1px solid #c9e6d0;
 }
 
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.calendar-day {
+  min-height: 5rem;
+  padding: 0.4rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.35rem;
+  background: var(--bs-body-bg);
+}
+
+.calendar-day.has-care {
+  border-color: #79b889;
+}
+
+.calendar-plant {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: #eaf6ed;
+  color: inherit;
+  font-size: 0.72rem;
+  text-align: left;
+}
+
+@media (max-width: 700px) {
+  .calendar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .search-input {
   flex: 1 1 220px;
   max-width: 380px;

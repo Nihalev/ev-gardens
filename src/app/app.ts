@@ -9,7 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, KeyValuePipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Header } from './header/header';
 import { Plant } from './models/plant.model';
@@ -29,9 +29,15 @@ export interface ToastMessage {
   kind: 'success' | 'danger';
 }
 
+interface CalendarDay {
+  date: string;
+  day: number;
+  plants: Plant[];
+}
+
 @Component({
   selector: 'app-root',
-  imports: [ReactiveFormsModule, Header, PlantCard, DatePipe],
+  imports: [ReactiveFormsModule, Header, PlantCard, DatePipe, KeyValuePipe],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -86,6 +92,7 @@ export class App implements OnInit {
   private readonly healthPhotoFile = signal<File | null>(null);
   protected readonly healthPhotoBusy = signal(false);
   protected readonly notificationsEnabled = signal(false);
+  protected readonly calendarMonth = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 
   protected readonly plantForm = this.fb.group({
     product_name: ['', [Validators.required]],
@@ -124,6 +131,26 @@ export class App implements OnInit {
     'all',
     ...new Set(this.plants().map((plant) => plant.collection || 'Unsorted')),
   ]);
+  protected readonly calendarLabel = computed(() =>
+    this.calendarMonth().toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+  );
+  protected readonly calendarDays = computed<CalendarDay[]>(() => {
+    const month = this.calendarMonth();
+    const year = month.getFullYear();
+    const monthIndex = month.getMonth();
+    const count = new Date(year, monthIndex + 1, 0).getDate();
+    return Array.from({ length: count }, (_, index) => {
+      const day = index + 1;
+      const date = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      return {
+        date,
+        day,
+        plants: this.plants().filter((plant) =>
+          plant.next_watering_date === date || plant.next_fertilizing_date === date,
+        ),
+      };
+    });
+  });
 
   protected readonly filteredPlants = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
@@ -257,6 +284,11 @@ export class App implements OnInit {
 
   onCollectionChange(value: string): void {
     this.collectionFilter.set(value || 'all');
+  }
+
+  changeCalendarMonth(offset: number): void {
+    const current = this.calendarMonth();
+    this.calendarMonth.set(new Date(current.getFullYear(), current.getMonth() + offset, 1));
   }
 
   requestHealthEntry(plant: Plant): void {
