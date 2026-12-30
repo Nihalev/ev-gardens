@@ -1,6 +1,5 @@
-/* You can add global styles to this file, and also import other style files */
-
 body {
-  font-size: 100%
-  /* font-family: "Poppins", sans-serif; */
+  font-size: 100%;
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+  background-color: #f8f9fa;
 }
