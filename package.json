@@ -21,6 +21,7 @@
     "@angular/core": "^22.3.0",
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
+    "@sentry/angular": "^11.30.0",
     "@supabase/supabase-js": "^2.121.0",
     "bootstrap": "^5.3.9",
     "rxjs": "~7.8.0",
