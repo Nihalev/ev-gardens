@@ -12,6 +12,6 @@ describe('Header', () => {
     const fixture = TestBed.createComponent(Header);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.navbar-brand')?.textContent?.trim()).toBe('Ev-gardens');
+    expect(compiled.querySelector('.navbar-brand')?.textContent?.trim()).toBe('Verdant Market');
   });
 });

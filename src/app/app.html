@@ -20,6 +20,23 @@
   }
 
   <main>
+    <section class="marketplace-hero" aria-labelledby="marketplaceHeroTitle">
+      <div>
+        <p class="marketplace-eyebrow">Curated greenery for modern spaces</p>
+        <h1 id="marketplaceHeroTitle">Bring the garden indoors.</h1>
+        <p>Discover expressive plants, thoughtful care, and collections made for every room.</p>
+      </div>
+      <div class="marketplace-hero-art" aria-hidden="true">
+        <span>🌿</span>
+      </div>
+    </section>
+
+    <section class="collection-strip" aria-label="Featured collections">
+      <button type="button" class="collection-chip" (click)="onCategoryChange('Indoor tropical')"><span>01</span> Jungle rooms</button>
+      <button type="button" class="collection-chip" (click)="onCategoryChange('Succulent')"><span>02</span> Sun lovers</button>
+      <button type="button" class="collection-chip" (click)="onCategoryChange('Flowering')"><span>03</span> Blooms</button>
+      <button type="button" class="collection-chip" (click)="onCategoryChange('all')"><span>04</span> Explore all</button>
+    </section>
     @if (offline() || pendingSyncCount() > 0 || syncConflicts().length > 0) {
       <div class="alert alert-warning mx-3 mt-3" role="status">
         @if (offline()) { <span>You are offline. Showing the latest saved catalog. </span> }

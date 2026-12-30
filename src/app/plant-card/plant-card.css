@@ -4,10 +4,10 @@
 }
 
 .plant-card {
-  border: 1px solid rgba(39, 83, 56, 0.07);
+  border: 1px solid rgba(99, 112, 84, 0.12);
   border-radius: 1.1rem;
   overflow: hidden;
-  background: #fff;
+  background: #fffdf8;
   box-shadow: 0 10px 28px rgba(39, 83, 56, 0.08);
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }

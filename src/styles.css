@@ -7,8 +7,8 @@ body {
     -apple-system,
     sans-serif;
   background:
-    radial-gradient(circle at 15% 0%, rgba(194, 220, 199, 0.28), transparent 24rem),
-    linear-gradient(180deg, #fbfcfa 0%, #f3f6f2 100%);
+    radial-gradient(circle at 82% 8%, rgba(194, 175, 132, 0.18), transparent 28rem),
+    linear-gradient(180deg, #fdfbf6 0%, #f4f1e8 100%);
   color: #203328;
 }
 

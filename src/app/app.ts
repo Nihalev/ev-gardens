@@ -71,7 +71,7 @@ export class App implements OnInit {
   private toastTimerId: ReturnType<typeof setTimeout> | null = null;
   private previouslyFocusedElement: HTMLElement | null = null;
 
-  protected readonly title = signal('Ev-gardens');
+  protected readonly title = signal('Verdant Market');
   protected readonly plants = signal<Plant[]>([]);
   protected readonly searchQuery = signal('');
   protected readonly sortBy = signal<SortOption>('newest');
@@ -571,7 +571,7 @@ export class App implements OnInit {
     const today = new Date().toISOString().slice(0, 10);
     const due = this.plants().filter((plant) => plant.next_watering_date === today || plant.next_fertilizing_date === today);
     if (due.length > 0 && Notification.permission === 'granted') {
-      new Notification('EV Gardens care reminder', { body: `${due.length} plant(s) need care today.` });
+      new Notification('Verdant Market care reminder', { body: `${due.length} plant(s) need care today.` });
     }
   }
 
