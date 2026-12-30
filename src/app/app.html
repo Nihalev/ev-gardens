@@ -53,6 +53,19 @@
             <option [value]="category">{{ category }}</option>
           }
         </select>
+        <select
+          class="form-select inventory-select"
+          aria-label="Filter by inventory status"
+          [value]="inventoryFilter()"
+          (change)="onInventoryChange(inventorySelect.value)"
+          #inventorySelect
+        >
+          <option value="all">All plants</option>
+          <option value="owned">Owned</option>
+          <option value="wishlist">Wishlist</option>
+          <option value="available">Available</option>
+          <option value="archived">Archived</option>
+        </select>
         <input
           type="search"
           class="form-control search-input"
@@ -84,6 +97,9 @@
         >
           ★ Favorites
         </button>
+        <button type="button" class="btn btn-outline-info" (click)="enableCareNotifications()">
+          {{ notificationsEnabled() ? 'Reminders on' : 'Enable reminders' }}
+        </button>
         <button
           type="button"
           class="btn btn-outline-secondary"
@@ -102,6 +118,15 @@
             <h2 id="adminPanelTitle" class="h6 mb-1">Admin dashboard</h2>
             <p class="small text-secondary mb-0">{{ plants().length }} plants in the catalog.</p>
           </div>
+          @if (careStats(); as stats) {
+            <div class="d-flex gap-3 flex-wrap small text-secondary mt-3">
+              <span><strong>{{ stats.total }}</strong> total</span>
+              <span><strong>{{ stats.owned }}</strong> owned</span>
+              <span><strong>{{ stats.wishlist }}</strong> wishlist</span>
+              <span><strong>{{ stats.needs_watering }}</strong> watering dates</span>
+              <span><strong>{{ stats.needs_fertilizing }}</strong> fertilizing dates</span>
+            </div>
+          }
           <div class="d-flex gap-2">
             <button type="button" class="btn btn-sm btn-outline-primary" (click)="exportCsv()">
               Export CSV
@@ -240,6 +265,38 @@
                 formControlName="email"
                 required
               />
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="lastWateredDate" class="form-label">Last watered</label>
+                <input id="lastWateredDate" type="date" class="form-control" formControlName="last_watered_date" />
+              </div>
+              <div class="col-md-6">
+                <label for="nextFertilizingDate" class="form-label">Next fertilizing</label>
+                <input id="nextFertilizingDate" type="date" class="form-control" formControlName="next_fertilizing_date" />
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="plantTags" class="form-label">Tags</label>
+                <input id="plantTags" type="text" class="form-control" placeholder="pet-safe, office" formControlName="tags" />
+              </div>
+              <div class="col-md-6">
+                <label for="inventoryStatus" class="form-label">Inventory status</label>
+                <select id="inventoryStatus" class="form-select" formControlName="inventory_status">
+                  <option value="owned">Owned</option>
+                  <option value="wishlist">Wishlist</option>
+                  <option value="available">Available</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="healthNotes" class="form-label">Current health notes</label>
+              <textarea id="healthNotes" class="form-control" rows="2" placeholder="Current condition or concerns" formControlName="health_notes"></textarea>
             </div>
             <div class="mb-3">
               <label for="authPassword" class="form-label">Password</label>
@@ -467,7 +524,37 @@
               @if (plant.next_watering_date) {
                 <div><dt>Next watering</dt><dd>{{ plant.next_watering_date }}</dd></div>
               }
+              @if (plant.next_fertilizing_date) {
+                <div><dt>Next fertilizing</dt><dd>{{ plant.next_fertilizing_date }}</dd></div>
+              }
             </dl>
+            @if (plant.tags?.length) {
+              <div class="d-flex flex-wrap gap-1 mb-3">
+                @for (tag of plant.tags; track tag) { <span class="badge text-bg-light">#{{ tag }}</span> }
+              </div>
+            }
+            @if (plant.health_notes) {
+              <p><strong>Health:</strong> {{ plant.health_notes }}</p>
+            }
+            @if (authService.isAdmin() && plant.id) {
+              <button type="button" class="btn btn-outline-success mb-3" (click)="requestHealthEntry(plant)">Open health journal</button>
+              <section class="health-journal border-top pt-3" aria-labelledby="healthJournalTitle">
+                <h3 id="healthJournalTitle" class="h6">Health journal</h3>
+                @if (healthLoading()) {
+                  <p class="small text-secondary">Loading entries...</p>
+                } @else {
+                  @for (entry of healthEntries(); track entry.id) {
+                    <article class="small border-bottom pb-2 mb-2">
+                      <time class="text-secondary">{{ entry.created_at | date: 'mediumDate' }}</time>
+                      <p class="mb-0">{{ entry.notes }}</p>
+                    </article>
+                  }
+                  <label for="healthNote" class="form-label small">Add a progress note</label>
+                  <textarea id="healthNote" class="form-control form-control-sm mb-2" rows="2" [value]="healthNote()" (input)="healthNote.set(healthInput.value)" #healthInput></textarea>
+                  <button type="button" class="btn btn-sm btn-success" [disabled]="!healthNote().trim()" (click)="addHealthEntry()">Save note</button>
+                }
+              </section>
+            }
           </div>
         </div>
       </div>

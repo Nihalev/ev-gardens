@@ -22,6 +22,21 @@ export interface AuditLog {
   metadata: Record<string, string>;
   created_at: string;
 }
+export interface HealthEntry {
+  id: number;
+  plant: number;
+  author_email: string;
+  notes: string;
+  photo_url: string;
+  created_at: string;
+}
+export interface CareStats {
+  total: number;
+  owned: number;
+  wishlist: number;
+  needs_watering: number;
+  needs_fertilizing: number;
+}
 
 function unwrapPlants(response: PlantsApiResponse): Plant[] {
   if (Array.isArray(response)) {
@@ -74,6 +89,18 @@ export class PlantService {
     return this.http
       .get<ApiEnvelope<AuditLog[]>>(environment.auditUrl, { headers: this.authHeaders() })
       .pipe(map((response) => response.data));
+  }
+
+  getStats(): Observable<CareStats> {
+    return this.http.get<ApiEnvelope<CareStats>>(environment.statsUrl, { headers: this.authHeaders() }).pipe(map((r) => r.data));
+  }
+
+  getHealthEntries(plantId: number): Observable<HealthEntry[]> {
+    return this.http.get<ApiEnvelope<HealthEntry[]>>(`${this.baseUrl.replace('/item/', '')}/plant/${plantId}/health/`, { headers: this.authHeaders() }).pipe(map((r) => r.data));
+  }
+
+  addHealthEntry(plantId: number, notes: string, photoUrl = ''): Observable<HealthEntry> {
+    return this.http.post<ApiEnvelope<HealthEntry>>(`${this.baseUrl.replace('/item/', '')}/plant/${plantId}/health/`, { notes, photo_url: photoUrl }, { headers: this.authHeaders() }).pipe(map((r) => r.data));
   }
 
   private authHeaders(): HttpHeaders {

@@ -161,6 +161,11 @@ describe('App', () => {
       watering_frequency: '',
       description: '',
       next_watering_date: null,
+      last_watered_date: null,
+      next_fertilizing_date: null,
+      tags: [],
+      inventory_status: 'owned',
+      health_notes: '',
     });
     patchReq.flush({
       status: 'success',

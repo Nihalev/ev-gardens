@@ -7,4 +7,9 @@ export interface Plant {
   watering_frequency?: string;
   description?: string;
   next_watering_date?: string | null;
+  last_watered_date?: string | null;
+  next_fertilizing_date?: string | null;
+  tags?: string[];
+  inventory_status?: 'owned' | 'wishlist' | 'available' | 'archived';
+  health_notes?: string;
 }

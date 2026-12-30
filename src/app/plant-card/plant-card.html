@@ -16,6 +16,14 @@
   <div class="card-body d-flex flex-column gap-3">
     <h2 class="card-title name mb-0">{{ plant().product_name | titlecase }}</h2>
     <span class="badge text-bg-success align-self-start">{{ plant().category || 'Other' }}</span>
+    <span class="badge text-bg-light align-self-start">{{ plant().inventory_status || 'owned' }}</span>
+    @if (plant().tags?.length) {
+      <div class="d-flex flex-wrap gap-1">
+        @for (tag of plant().tags; track tag) {
+          <span class="badge rounded-pill text-bg-secondary">#{{ tag }}</span>
+        }
+      </div>
+    }
     @if (plant().description) {
       <p class="card-text text-secondary small mb-0">{{ plant().description }}</p>
     }
@@ -28,6 +36,9 @@
       }
       @if (plant().next_watering_date) {
         <div><dt>Next water</dt><dd>{{ plant().next_watering_date }}</dd></div>
+      }
+      @if (plant().next_fertilizing_date) {
+        <div><dt>Fertilize</dt><dd>{{ plant().next_fertilizing_date }}</dd></div>
       }
     </dl>
 

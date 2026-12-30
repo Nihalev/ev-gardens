@@ -14,7 +14,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Header } from './header/header';
 import { Plant } from './models/plant.model';
 import { PlantCard } from './plant-card/plant-card';
-import { AuditLog, PlantService } from './services/plant.service';
+import { AuditLog, CareStats, HealthEntry, PlantService } from './services/plant.service';
 import { AuthService } from './services/auth.service';
 import { compressImageFile } from './utils/image-compression';
 
@@ -77,6 +77,12 @@ export class App implements OnInit {
   protected readonly csvBusy = signal(false);
   protected readonly auditLogs = signal<AuditLog[]>([]);
   protected readonly auditLoading = signal(false);
+  protected readonly inventoryFilter = signal('all');
+  protected readonly careStats = signal<CareStats | null>(null);
+  protected readonly healthEntries = signal<HealthEntry[]>([]);
+  protected readonly healthNote = signal('');
+  protected readonly healthLoading = signal(false);
+  protected readonly notificationsEnabled = signal(false);
 
   protected readonly plantForm = this.fb.group({
     product_name: ['', [Validators.required]],
@@ -85,6 +91,11 @@ export class App implements OnInit {
     watering_frequency: [''],
     description: [''],
     next_watering_date: [''],
+    last_watered_date: [''],
+    next_fertilizing_date: [''],
+    tags: [''],
+    inventory_status: ['owned'],
+    health_notes: [''],
   });
 
   protected readonly authForm = this.fb.group({
@@ -112,14 +123,20 @@ export class App implements OnInit {
     const filtered = query
       ? list.filter((plant) => plant.product_name.toLowerCase().includes(query))
       : [...list];
+    const tagged = query
+      ? filtered.filter((plant) => (plant.tags || []).some((tag) => tag.toLowerCase().includes(query)) || plant.product_name.toLowerCase().includes(query))
+      : filtered;
     const category = this.categoryFilter();
     const categoryFiltered =
       category === 'all'
-        ? filtered
-        : filtered.filter((plant) => (plant.category || 'Other') === category);
+        ? tagged
+        : tagged.filter((plant) => (plant.category || 'Other') === category);
+    const inventory = this.inventoryFilter() === 'all'
+      ? categoryFiltered
+      : categoryFiltered.filter((plant) => (plant.inventory_status || 'owned') === this.inventoryFilter());
     const favoritesFiltered = this.favoritesOnly()
-      ? categoryFiltered.filter((plant) => plant.id !== undefined && this.isFavorite(plant.id))
-      : categoryFiltered;
+      ? inventory.filter((plant) => plant.id !== undefined && this.isFavorite(plant.id))
+      : inventory;
 
     switch (this.sortBy()) {
       case 'oldest':
@@ -159,6 +176,26 @@ export class App implements OnInit {
     this.loadPlants();
   }
 
+  enableCareNotifications(): void {
+    if (typeof Notification === 'undefined') return;
+    if (Notification.permission === 'granted') {
+      this.notificationsEnabled.set(true);
+      return;
+    }
+    Notification.requestPermission().then((permission) => {
+      this.notificationsEnabled.set(permission === 'granted');
+      if (permission === 'granted') this.notifyDueCare();
+    });
+  }
+
+  private notifyDueCare(): void {
+    const today = new Date().toISOString().slice(0, 10);
+    const due = this.plants().filter((plant) => plant.next_watering_date === today || plant.next_fertilizing_date === today);
+    if (due.length > 0 && Notification.permission === 'granted') {
+      new Notification('EV Gardens care reminder', { body: `${due.length} plant(s) need care today.` });
+    }
+  }
+
   private loadPreferences(): void {
     if (typeof window === 'undefined') {
       return;
@@ -179,6 +216,7 @@ export class App implements OnInit {
         // Store newest-first by default so sorting by 'oldest' reverses cleanly.
         this.plants.set([...res].reverse());
         this.loading.set(false);
+        this.notifyDueCare();
       },
       error: () => {
         this.errorMessage.set('Failed to load plants. Please try again.');
@@ -200,6 +238,35 @@ export class App implements OnInit {
 
   onCategoryChange(value: string): void {
     this.categoryFilter.set(value || 'all');
+  }
+
+  onInventoryChange(value: string): void {
+    this.inventoryFilter.set(value || 'all');
+  }
+
+  requestHealthEntry(plant: Plant): void {
+    if (!plant.id || !this.requireAdmin()) return;
+    this.selectedPlant.set(plant);
+    this.healthNote.set('');
+    this.healthLoading.set(true);
+    this.plantService.getHealthEntries(plant.id).subscribe({
+      next: (entries) => { this.healthEntries.set(entries); this.healthLoading.set(false); },
+      error: () => { this.healthEntries.set([]); this.healthLoading.set(false); },
+    });
+  }
+
+  addHealthEntry(): void {
+    const plant = this.selectedPlant();
+    const note = this.healthNote().trim();
+    if (!plant?.id || !note) return;
+    this.plantService.addHealthEntry(plant.id, note).subscribe({
+      next: (entry) => {
+        this.healthEntries.update((entries) => [entry, ...entries]);
+        this.healthNote.set('');
+        this.showToast('Health note saved.', 'success');
+      },
+      error: () => this.showToast('Could not save the health note.', 'danger'),
+    });
   }
 
   toggleFavoritesOnly(): void {
@@ -264,7 +331,12 @@ export class App implements OnInit {
     this.plantForm.controls.light_requirement.setValue(plant.light_requirement || '');
     this.plantForm.controls.watering_frequency.setValue(plant.watering_frequency || '');
     this.plantForm.controls.description.setValue(plant.description || '');
-    this.plantForm.controls.next_watering_date.setValue(plant.next_watering_date || '');
+      this.plantForm.controls.next_watering_date.setValue(plant.next_watering_date || '');
+      this.plantForm.controls.last_watered_date.setValue(plant.last_watered_date || '');
+      this.plantForm.controls.next_fertilizing_date.setValue(plant.next_fertilizing_date || '');
+      this.plantForm.controls.tags.setValue((plant.tags || []).join(', '));
+      this.plantForm.controls.inventory_status.setValue(plant.inventory_status || 'owned');
+      this.plantForm.controls.health_notes.setValue(plant.health_notes || '');
     this.modalOpen.set(true);
   }
 
@@ -358,6 +430,7 @@ export class App implements OnInit {
     this.adminPanelOpen.update((open) => !open);
     if (this.adminPanelOpen()) {
       this.loadAuditLogs();
+      this.plantService.getStats().subscribe({ next: (stats) => this.careStats.set(stats) });
     }
   }
 
@@ -383,10 +456,20 @@ export class App implements OnInit {
       'watering_frequency',
       'description',
       'next_watering_date',
+      'last_watered_date',
+      'next_fertilizing_date',
+      'tags',
+      'inventory_status',
+      'health_notes',
       'product_image',
     ];
     const rows = this.plants().map((plant) =>
-      headers.map((header) => this.csvEscape(String(plant[header as keyof Plant] ?? ''))).join(','),
+      headers
+        .map((header) => {
+          const value = plant[header as keyof Plant];
+          return this.csvEscape(Array.isArray(value) ? value.join('|') : String(value ?? ''));
+        })
+        .join(','),
     );
     const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -409,7 +492,7 @@ export class App implements OnInit {
       for (const row of rows) {
         const name = row['product_name']?.trim();
         if (!name) continue;
-        const created = await this.plantService.addPlant({
+        const changes: Omit<Plant, 'id'> = {
           product_name: name,
           product_image: row['product_image']?.trim() || '',
           category: row['category']?.trim() || 'Other',
@@ -417,8 +500,17 @@ export class App implements OnInit {
           watering_frequency: row['watering_frequency']?.trim() || '',
           description: row['description']?.trim() || '',
           next_watering_date: row['next_watering_date']?.trim() || null,
-        }).toPromise();
-        if (created) imported.push(created);
+          last_watered_date: row['last_watered_date']?.trim() || null,
+          next_fertilizing_date: row['next_fertilizing_date']?.trim() || null,
+          tags: (row['tags'] || '').split('|').map((tag) => tag.trim()).filter(Boolean),
+          inventory_status: (row['inventory_status']?.trim() || 'owned') as Plant['inventory_status'],
+          health_notes: row['health_notes']?.trim() || '',
+        };
+        const existingId = Number(row['id']);
+        const saved = existingId
+          ? await this.plantService.updatePlant(existingId, changes).toPromise()
+          : await this.plantService.addPlant(changes).toPromise();
+        if (saved) imported.push(saved);
       }
       this.plants.update((list) => [...imported, ...list]);
       this.showToast(`Imported ${imported.length} plant(s).`, 'success');
@@ -543,6 +635,11 @@ export class App implements OnInit {
       watering_frequency: this.plantForm.controls.watering_frequency.value.trim(),
       description: this.plantForm.controls.description.value.trim(),
       next_watering_date: this.plantForm.controls.next_watering_date.value || null,
+      last_watered_date: this.plantForm.controls.last_watered_date.value || null,
+      next_fertilizing_date: this.plantForm.controls.next_fertilizing_date.value || null,
+      tags: this.plantForm.controls.tags.value.split(',').map((tag) => tag.trim()).filter(Boolean),
+      inventory_status: this.plantForm.controls.inventory_status.value as Plant['inventory_status'],
+      health_notes: this.plantForm.controls.health_notes.value.trim(),
     };
 
     if (current?.id !== undefined) {
@@ -554,7 +651,12 @@ export class App implements OnInit {
           light_requirement: this.plantForm.controls.light_requirement.value.trim(),
           watering_frequency: this.plantForm.controls.watering_frequency.value.trim(),
           description: this.plantForm.controls.description.value.trim(),
-          next_watering_date: this.plantForm.controls.next_watering_date.value || null,
+           next_watering_date: this.plantForm.controls.next_watering_date.value || null,
+           last_watered_date: this.plantForm.controls.last_watered_date.value || null,
+           next_fertilizing_date: this.plantForm.controls.next_fertilizing_date.value || null,
+           tags: this.plantForm.controls.tags.value.split(',').map((tag) => tag.trim()).filter(Boolean),
+           inventory_status: this.plantForm.controls.inventory_status.value as Plant['inventory_status'],
+           health_notes: this.plantForm.controls.health_notes.value.trim(),
           ...(newImage ? { product_image: newImage } : {}),
         };
 
