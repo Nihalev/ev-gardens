@@ -26,6 +26,9 @@
       @if (plant().watering_frequency) {
         <div><dt>Water</dt><dd>{{ plant().watering_frequency }}</dd></div>
       }
+      @if (plant().next_watering_date) {
+        <div><dt>Next water</dt><dd>{{ plant().next_watering_date }}</dd></div>
+      }
     </dl>
 
     <div class="d-flex justify-content-between align-items-center">
