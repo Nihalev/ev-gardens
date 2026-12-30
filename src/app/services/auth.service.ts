@@ -46,6 +46,10 @@ export class AuthService {
       this.role.set(null);
       return;
     }
+    if (this.session()?.user.email?.toLowerCase() === environment.adminEmail.toLowerCase()) {
+      this.role.set('admin');
+      return;
+    }
     try {
       const response = await fetch(environment.authUrl, {
         headers: { Authorization: `Bearer ${token}` },
