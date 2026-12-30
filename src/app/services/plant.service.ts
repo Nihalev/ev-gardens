@@ -36,6 +36,23 @@ export interface IdentificationSuggestion {
   confidence: number;
 }
 
+export interface ClimateData {
+  location: { latitude: number; longitude: number };
+  current: Record<string, number | null>;
+  daily: Record<string, Array<number | string>>;
+  recommendations: string[];
+}
+
+export interface HealthIssue {
+  id: number;
+  kind: 'disease' | 'pest';
+  name: string;
+  severity: 'low' | 'medium' | 'high';
+  treatment: string;
+  resolved: boolean;
+  observed_at: string;
+}
+
 export interface CareStats {
   total: number;
   owned: number;
@@ -116,6 +133,33 @@ export class PlantService {
     form.append('image', image);
     const url = this.baseUrl.replace('/item/', '/identify/');
     return this.http.post<ApiEnvelope<IdentificationSuggestion[]>>(url, form, { headers: this.authHeaders() }).pipe(map((r) => r.data));
+  }
+
+  getClimate(latitude: number, longitude: number): Observable<ClimateData> {
+    const url = this.baseUrl.replace('/item/', `/climate/?latitude=${encodeURIComponent(latitude)}&longitude=${encodeURIComponent(longitude)}`);
+    return this.http.get<ApiEnvelope<ClimateData>>(url).pipe(map((r) => r.data));
+  }
+
+  getHealthIssues(plantId: number): Observable<HealthIssue[]> {
+    const url = this.baseUrl.replace('/item/', `/plant/${plantId}/issues/`);
+    return this.http.get<ApiEnvelope<HealthIssue[]>>(url, { headers: this.authHeaders() }).pipe(map((r) => r.data));
+  }
+
+  addHealthIssue(plantId: number, issue: Omit<HealthIssue, 'id' | 'observed_at'>): Observable<HealthIssue> {
+    const url = this.baseUrl.replace('/item/', `/plant/${plantId}/issues/`);
+    return this.http.post<ApiEnvelope<HealthIssue>>(url, issue, { headers: this.authHeaders() }).pipe(map((r) => r.data));
+  }
+
+  createWebhook(name: string, url: string, events: string[]): Observable<{ id: number; name: string; url: string; events: string[]; secret: string }> {
+    const endpoint = this.baseUrl.replace('/item/', '/webhooks/');
+    return this.http.post<ApiEnvelope<{ id: number; name: string; url: string; events: string[]; secret: string }>>(endpoint, { name, url, events }, { headers: this.authHeaders() }).pipe(map((r) => r.data));
+  }
+
+  marketplaceSearchUrl(name: string, provider: 'google' | 'ebay' | 'etsy' = 'google'): string {
+    const query = encodeURIComponent(`${name} plant`);
+    if (provider === 'ebay') return `https://www.ebay.com/sch/i.html?_nkw=${query}`;
+    if (provider === 'etsy') return `https://www.etsy.com/search?q=${query}`;
+    return `https://www.google.com/search?q=${query}&tbm=shop`;
   }
 
   inviteTeamMember(email: string, role: 'viewer' | 'editor'): Observable<{ email: string; role: string; invite_url: string }> {

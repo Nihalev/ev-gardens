@@ -15,7 +15,7 @@ import { Header } from './header/header';
 import { Plant } from './models/plant.model';
 import { PlantCard } from './plant-card/plant-card';
 import { firstValueFrom } from 'rxjs';
-import { AuditLog, CareStats, HealthEntry, IdentificationSuggestion, PlantService } from './services/plant.service';
+import { AuditLog, CareStats, ClimateData, HealthIssue, HealthEntry, IdentificationSuggestion, PlantService } from './services/plant.service';
 import { AuthService } from './services/auth.service';
 import { compressImageFile } from './utils/image-compression';
 
@@ -122,6 +122,9 @@ export class App implements OnInit {
   protected readonly identifying = signal(false);
   protected readonly teamInviteEmail = signal('');
   protected readonly teamInviteRole = signal<'viewer' | 'editor'>('viewer');
+  protected readonly climate = signal<ClimateData | null>(null);
+  protected readonly healthIssues = signal<HealthIssue[]>([]);
+  protected readonly healthIssueLoading = signal(false);
   protected readonly calendarMonth = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 
   protected readonly plantForm = this.fb.group({
@@ -280,6 +283,77 @@ export class App implements OnInit {
       });
       window.addEventListener('offline', () => this.offline.set(true));
     }
+  }
+
+  navigatorGeolocation(): void {
+    if (!navigator.geolocation) {
+      this.showToast('Geolocation is not supported by this browser.', 'danger');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => this.loadClimate(position.coords.latitude, position.coords.longitude),
+      () => this.showToast('Location permission was denied.', 'danger'),
+      { enableHighAccuracy: false, timeout: 10000 },
+    );
+  }
+
+  loadClimate(latitude: number, longitude: number): void {
+    this.plantService.getClimate(latitude, longitude).subscribe({
+      next: (data) => this.climate.set(data),
+      error: () => this.showToast('Could not load climate recommendations.', 'danger'),
+    });
+  }
+
+  loadHealthIssues(plantId: number | undefined): void {
+    if (plantId === undefined) return;
+    this.healthIssueLoading.set(true);
+    this.plantService.getHealthIssues(plantId).subscribe({
+      next: (issues) => {
+        this.healthIssues.set(issues);
+        this.healthIssueLoading.set(false);
+      },
+      error: () => this.healthIssueLoading.set(false),
+    });
+  }
+
+  setAndAddHealthIssue(plantId: number | undefined, kind: string, name: string, severity: string, treatment: string): void {
+    if (plantId === undefined) return;
+    this.addHealthIssue(
+      plantId,
+      kind === 'disease' ? 'disease' : 'pest',
+      name,
+      severity === 'high' ? 'high' : severity === 'medium' ? 'medium' : 'low',
+      treatment,
+    );
+  }
+
+  addHealthIssue(plantId: number, kind: 'disease' | 'pest', name: string, severity: 'low' | 'medium' | 'high', treatment: string): void {
+    if (!name.trim()) return;
+    this.plantService.addHealthIssue(plantId, {
+      kind,
+      name: name.trim(),
+      severity,
+      treatment: treatment.trim(),
+      resolved: false,
+    }).subscribe({
+      next: (issue) => {
+        this.healthIssues.update((issues) => [issue, ...issues]);
+        this.showToast('Health issue recorded.', 'success');
+      },
+      error: () => this.showToast('Could not record the health issue.', 'danger'),
+    });
+  }
+
+  createWebhook(name: string, url: string): void {
+    this.plantService.createWebhook(name, url, ['plant.created', 'plant.updated', 'plant.deleted', 'health.issue']).subscribe({
+      next: (webhook) => this.showToast(`Webhook created. Secret: ${webhook.secret}`, 'success'),
+      error: () => this.showToast('Could not create the webhook.', 'danger'),
+    });
+  }
+
+  marketplaceSearch(plant: Plant, provider: 'google' | 'ebay' | 'etsy' = 'google'): void {
+    if (typeof window === 'undefined') return;
+    window.open(this.plantService.marketplaceSearchUrl(plant.scientific_name || plant.product_name, provider), '_blank', 'noopener,noreferrer');
   }
 
   setLocale(locale: string): void {

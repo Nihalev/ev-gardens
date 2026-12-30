@@ -152,6 +152,25 @@
       </section>
     }
 
+    @if (authService.canManage()) {
+      <section class="alert alert-light border mt-3" aria-labelledby="integrationTitle">
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+          <div>
+            <h2 id="integrationTitle" class="h6 mb-1">Climate & integrations</h2>
+            <p class="small mb-0">Use your location for free Open-Meteo recommendations.</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-success" (click)="navigatorGeolocation()">Use my location</button>
+        </div>
+        @if (climate(); as weather) {
+          <ul class="small mt-2 mb-0">
+            @for (recommendation of weather.recommendations; track recommendation) {
+              <li>{{ recommendation }}</li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
     <section class="care-calendar mt-4" aria-labelledby="careCalendarTitle">
       <div class="d-flex align-items-center justify-content-between mb-2">
         <h2 id="careCalendarTitle" class="h5 mb-0">Care calendar</h2>
@@ -239,6 +258,15 @@
               <button type="button" class="btn btn-sm btn-primary" (click)="inviteTeamMember()">Invite</button>
             </div>
             <div class="form-text">Creates a one-time copyable invite link.</div>
+          </div>
+          <div class="col-lg-6">
+            <label for="webhookName" class="form-label small">Signed webhook</label>
+            <div class="d-flex gap-2">
+              <input id="webhookName" class="form-control form-control-sm" placeholder="Webhook name" #webhookName />
+              <input type="url" class="form-control form-control-sm" placeholder="https://example.com/hook" aria-label="Webhook URL" #webhookUrl />
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="createWebhook(webhookName.value, webhookUrl.value)">Create</button>
+            </div>
+            <div class="form-text">Returns a one-time HMAC-SHA256 signing secret.</div>
           </div>
         </div>
         @if (syncConflicts().length > 0) {
@@ -710,11 +738,30 @@
             }
             @if (authService.canManage()) {
               <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="marketplaceSearch(plant, 'google')">Marketplace search</button>
                 <button type="button" class="btn btn-sm btn-outline-primary" (click)="sharePlant(plant)">Copy share link</button>
                 @if (plant.public_share_token) {
                   <img [src]="qrUrl(plant)" [alt]="'QR label for ' + plant.product_name" width="120" height="120" />
                 }
               </div>
+              <section class="border-top pt-3" aria-labelledby="healthIssueTitle">
+                <h3 id="healthIssueTitle" class="h6">Disease & pest tracking</h3>
+                <button type="button" class="btn btn-sm btn-outline-danger mb-2" (click)="loadHealthIssues(plant.id)">Load observations</button>
+                @if (healthIssueLoading()) { <p class="small">Loading observations...</p> }
+                @for (issue of healthIssues(); track issue.id) {
+                  <div class="small border-bottom pb-1 mb-1">
+                    <strong>{{ issue.kind }}: {{ issue.name }}</strong> — {{ issue.severity }}
+                    @if (issue.treatment) { <div>Treatment: {{ issue.treatment }}</div> }
+                  </div>
+                }
+                <div class="row g-2 mt-1">
+                  <div class="col-4"><select class="form-select form-select-sm" aria-label="Issue type" #issueKind><option value="pest">Pest</option><option value="disease">Disease</option></select></div>
+                  <div class="col-4"><select class="form-select form-select-sm" aria-label="Severity" #issueSeverity><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+                  <div class="col-4"><input class="form-control form-control-sm" aria-label="Issue name" placeholder="Name" #issueName /></div>
+                  <div class="col-12"><input class="form-control form-control-sm" aria-label="Treatment" placeholder="Treatment" #issueTreatment /></div>
+                  <div class="col-12"><button type="button" class="btn btn-sm btn-danger" (click)="setAndAddHealthIssue(plant.id, issueKind.value, issueName.value, issueSeverity.value, issueTreatment.value)">Record issue</button></div>
+                </div>
+              </section>
             }
             @if (authService.isAdmin() && plant.id) {
               <button type="button" class="btn btn-outline-success mb-3" (click)="requestHealthEntry(plant)">Open health journal</button>
