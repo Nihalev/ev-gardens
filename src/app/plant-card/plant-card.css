@@ -47,3 +47,20 @@
   color: #212529;
   word-break: break-word;
 }
+
+.care-list {
+  color: #6c757d;
+}
+
+.care-list div {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.care-list dt {
+  font-weight: 600;
+}
+
+.care-list dd {
+  margin: 0;
+}

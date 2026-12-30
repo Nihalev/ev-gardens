@@ -153,6 +153,49 @@
             </div>
 
             <div class="mb-3">
+              <label for="plantCategory" class="form-label">Category</label>
+              <select id="plantCategory" class="form-select" formControlName="category">
+                @for (category of categoryOptions; track category) {
+                  <option [value]="category">{{ category }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="lightRequirement" class="form-label">Light</label>
+                <input
+                  id="lightRequirement"
+                  type="text"
+                  class="form-control"
+                  placeholder="Bright, indirect light"
+                  formControlName="light_requirement"
+                />
+              </div>
+              <div class="col-md-6">
+                <label for="wateringFrequency" class="form-label">Watering</label>
+                <input
+                  id="wateringFrequency"
+                  type="text"
+                  class="form-control"
+                  placeholder="Once a week"
+                  formControlName="watering_frequency"
+                />
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="plantDescription" class="form-label">Description</label>
+              <textarea
+                id="plantDescription"
+                class="form-control"
+                rows="3"
+                placeholder="Add care notes or a short description"
+                formControlName="description"
+              ></textarea>
+            </div>
+
+            <div class="mb-3">
               <label for="plantImage" class="form-label">Plant Image</label>
               <input
                 id="plantImage"

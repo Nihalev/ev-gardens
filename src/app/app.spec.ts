@@ -140,7 +140,13 @@ describe('App', () => {
 
     const patchReq = httpMock.expectOne(`${environment.apiUrl}1/`);
     expect(patchReq.request.method).toBe('PATCH');
-    expect(patchReq.request.body).toEqual({ product_name: 'Garden Rose' });
+    expect(patchReq.request.body).toEqual({
+      product_name: 'Garden Rose',
+      category: 'Other',
+      light_requirement: '',
+      watering_frequency: '',
+      description: '',
+    });
     patchReq.flush({
       status: 'success',
       data: { ...samplePlants[0], product_name: 'Garden Rose' },

@@ -61,7 +61,20 @@ export class App implements OnInit {
 
   protected readonly plantForm = this.fb.group({
     product_name: ['', [Validators.required]],
+    category: ['Other', [Validators.required]],
+    light_requirement: [''],
+    watering_frequency: [''],
+    description: [''],
   });
+
+  protected readonly categoryOptions = [
+    'Indoor tropical',
+    'Succulent',
+    'Flowering',
+    'Herb',
+    'Outdoor',
+    'Other',
+  ];
 
   protected readonly filteredPlants = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
@@ -146,6 +159,10 @@ export class App implements OnInit {
     this.resetModalState();
     this.editingPlant.set(plant);
     this.plantForm.controls.product_name.setValue(plant.product_name);
+    this.plantForm.controls.category.setValue(plant.category || 'Other');
+    this.plantForm.controls.light_requirement.setValue(plant.light_requirement || '');
+    this.plantForm.controls.watering_frequency.setValue(plant.watering_frequency || '');
+    this.plantForm.controls.description.setValue(plant.description || '');
     this.modalOpen.set(true);
   }
 
@@ -268,6 +285,10 @@ export class App implements OnInit {
     const payload: Omit<Plant, 'id'> = {
       product_name: trimmedName,
       product_image: image,
+      category: this.plantForm.controls.category.value,
+      light_requirement: this.plantForm.controls.light_requirement.value.trim(),
+      watering_frequency: this.plantForm.controls.watering_frequency.value.trim(),
+      description: this.plantForm.controls.description.value.trim(),
     };
 
     this.saving.set(true);
@@ -276,10 +297,14 @@ export class App implements OnInit {
     if (current?.id !== undefined) {
       const targetId = current.id;
       const newImage = this.selectedImageDataUrl();
-      const changes: Partial<Omit<Plant, 'id'>> = {
-        product_name: trimmedName,
-        ...(newImage ? { product_image: newImage } : {}),
-      };
+        const changes: Partial<Omit<Plant, 'id'>> = {
+          product_name: trimmedName,
+          category: this.plantForm.controls.category.value,
+          light_requirement: this.plantForm.controls.light_requirement.value.trim(),
+          watering_frequency: this.plantForm.controls.watering_frequency.value.trim(),
+          description: this.plantForm.controls.description.value.trim(),
+          ...(newImage ? { product_image: newImage } : {}),
+        };
 
       this.plantService.updatePlant(targetId, changes).subscribe({
         next: (updated) => {
@@ -339,7 +364,13 @@ export class App implements OnInit {
     this.compressedImageKb.set(null);
     this.processingImage.set(false);
     this.formError.set(null);
-    this.plantForm.reset({ product_name: '' });
+    this.plantForm.reset({
+      product_name: '',
+      category: 'Other',
+      light_requirement: '',
+      watering_frequency: '',
+      description: '',
+    });
   }
 
   private captureFocus(): void {
