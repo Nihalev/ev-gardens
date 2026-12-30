@@ -20,6 +20,7 @@ const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const TOAST_DURATION_MS = 3500;
 
 export type SortOption = 'newest' | 'oldest' | 'name-asc' | 'name-desc';
+export type CategoryFilter = 'all' | string;
 
 export interface ToastMessage {
   message: string;
@@ -45,6 +46,10 @@ export class App implements OnInit {
   protected readonly plants = signal<Plant[]>([]);
   protected readonly searchQuery = signal('');
   protected readonly sortBy = signal<SortOption>('newest');
+  protected readonly categoryFilter = signal<CategoryFilter>('all');
+  protected readonly favoritesOnly = signal(false);
+  protected readonly darkMode = signal(false);
+  protected readonly favoriteIds = signal<Set<number>>(new Set());
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly deleting = signal(false);
@@ -55,6 +60,7 @@ export class App implements OnInit {
   protected readonly modalOpen = signal(false);
   protected readonly editingPlant = signal<Plant | null>(null);
   protected readonly plantPendingDelete = signal<Plant | null>(null);
+  protected readonly selectedPlant = signal<Plant | null>(null);
   protected readonly selectedImageDataUrl = signal<string | null>(null);
   protected readonly compressedImageKb = signal<number | null>(null);
   protected readonly formError = signal<string | null>(null);
@@ -76,23 +82,36 @@ export class App implements OnInit {
     'Other',
   ];
 
+  protected readonly availableCategories = computed(() => [
+    'all',
+    ...new Set(this.plants().map((plant) => plant.category || 'Other')),
+  ]);
+
   protected readonly filteredPlants = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
     const list = this.plants();
     const filtered = query
       ? list.filter((plant) => plant.product_name.toLowerCase().includes(query))
       : [...list];
+    const category = this.categoryFilter();
+    const categoryFiltered =
+      category === 'all'
+        ? filtered
+        : filtered.filter((plant) => (plant.category || 'Other') === category);
+    const favoritesFiltered = this.favoritesOnly()
+      ? categoryFiltered.filter((plant) => plant.id !== undefined && this.isFavorite(plant.id))
+      : categoryFiltered;
 
     switch (this.sortBy()) {
       case 'oldest':
-        return filtered.reverse();
+        return favoritesFiltered.reverse();
       case 'name-asc':
-        return filtered.sort((a, b) => a.product_name.localeCompare(b.product_name));
+        return favoritesFiltered.sort((a, b) => a.product_name.localeCompare(b.product_name));
       case 'name-desc':
-        return filtered.sort((a, b) => b.product_name.localeCompare(a.product_name));
+        return favoritesFiltered.sort((a, b) => b.product_name.localeCompare(a.product_name));
       case 'newest':
       default:
-        return filtered;
+        return favoritesFiltered;
     }
   });
 
@@ -117,7 +136,19 @@ export class App implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadPreferences();
     this.loadPlants();
+  }
+
+  private loadPreferences(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const savedFavorites = JSON.parse(window.localStorage.getItem('ev-gardens-favorites') || '[]');
+    this.favoriteIds.set(new Set(Array.isArray(savedFavorites) ? savedFavorites : []));
+    const isDark = window.localStorage.getItem('ev-gardens-dark-mode') === 'true';
+    this.darkMode.set(isDark);
+    document.body.classList.toggle('dark-mode', isDark);
   }
 
   loadPlants(): void {
@@ -146,6 +177,51 @@ export class App implements OnInit {
     if (allowed.includes(value as SortOption)) {
       this.sortBy.set(value as SortOption);
     }
+  }
+
+  onCategoryChange(value: string): void {
+    this.categoryFilter.set(value || 'all');
+  }
+
+  toggleFavoritesOnly(): void {
+    this.favoritesOnly.update((value) => !value);
+  }
+
+  isFavorite(id: number): boolean {
+    return this.favoriteIds().has(id);
+  }
+
+  toggleFavorite(plant: Plant): void {
+    if (plant.id === undefined) {
+      return;
+    }
+    const next = new Set(this.favoriteIds());
+    if (next.has(plant.id)) {
+      next.delete(plant.id);
+    } else {
+      next.add(plant.id);
+    }
+    this.favoriteIds.set(next);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('ev-gardens-favorites', JSON.stringify([...next]));
+    }
+  }
+
+  toggleDarkMode(): void {
+    const next = !this.darkMode();
+    this.darkMode.set(next);
+    document.body.classList.toggle('dark-mode', next);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('ev-gardens-dark-mode', String(next));
+    }
+  }
+
+  openDetails(plant: Plant): void {
+    this.selectedPlant.set(plant);
+  }
+
+  closeDetails(): void {
+    this.selectedPlant.set(null);
   }
 
   openAddModal(): void {

@@ -1,7 +1,13 @@
 <article class="card h-100 border-0 plant-card">
   <div class="image-frame">
     @if (plant().product_image; as imageSrc) {
-      <img [src]="imageSrc" [alt]="plant().product_name" class="product-image" loading="lazy" />
+      <img
+        [src]="imageSrc"
+        [alt]="plant().product_name"
+        class="product-image"
+        loading="lazy"
+        (click)="onViewClicked()"
+      />
     } @else {
       <div class="image-placeholder" aria-label="No plant image">No image</div>
     }
@@ -22,6 +28,20 @@
       }
     </dl>
 
+    <div class="d-flex justify-content-between align-items-center">
+      <button
+        type="button"
+        class="btn btn-sm btn-link favorite-button p-0"
+        [attr.aria-label]="favorite() ? 'Remove from favorites' : 'Add to favorites'"
+        [attr.aria-pressed]="favorite()"
+        (click)="onFavoriteClicked()"
+      >
+        {{ favorite() ? '♥ Favorite' : '♡ Favorite' }}
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="onViewClicked()">
+        Details
+      </button>
+    </div>
     <div class="mt-auto btn-group w-100" role="group" aria-label="Plant actions">
       <button type="button" class="btn btn-sm btn-outline-success" (click)="onEditClicked()">
         Edit

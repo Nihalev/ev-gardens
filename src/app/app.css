@@ -39,6 +39,12 @@ main {
   border-radius: 0.65rem;
 }
 
+.category-select {
+  width: auto;
+  min-width: 160px;
+  border-radius: 0.65rem;
+}
+
 .plant-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -56,4 +62,11 @@ main {
   max-width: 100%;
   border-radius: 0.5rem;
   object-fit: cover;
+}
+
+.details-image {
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+  border-radius: 0.75rem;
 }

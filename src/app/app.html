@@ -31,6 +31,18 @@
       </div>
 
       <div class="toolbar-controls">
+        <select
+          class="form-select category-select"
+          aria-label="Filter by category"
+          [value]="categoryFilter()"
+          (change)="onCategoryChange(categorySelect.value)"
+          #categorySelect
+        >
+          <option value="all">All categories</option>
+          @for (category of availableCategories().slice(1); track category) {
+            <option [value]="category">{{ category }}</option>
+          }
+        </select>
         <input
           type="search"
           class="form-control search-input"
@@ -53,6 +65,23 @@
           <option value="name-asc">Name (A–Z)</option>
           <option value="name-desc">Name (Z–A)</option>
         </select>
+        <button
+          type="button"
+          class="btn btn-outline-warning"
+          [class.active]="favoritesOnly()"
+          [attr.aria-pressed]="favoritesOnly()"
+          (click)="toggleFavoritesOnly()"
+        >
+          ★ Favorites
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [attr.aria-label]="darkMode() ? 'Use light mode' : 'Use dark mode'"
+          (click)="toggleDarkMode()"
+        >
+          {{ darkMode() ? '☀ Light' : '☾ Dark' }}
+        </button>
       </div>
     </div>
 
@@ -90,8 +119,11 @@
           @for (plant of filteredPlants(); track plant.id ?? plant.product_name) {
             <app-plant-card
               [plant]="plant"
+              [favorite]="plant.id !== undefined && isFavorite(plant.id)"
               (remove)="requestDelete($event)"
               (edit)="openEditModal($event)"
+              (view)="openDetails($event)"
+              (toggleFavorite)="toggleFavorite($event)"
             />
           }
         </div>
@@ -242,6 +274,49 @@
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+}
+
+@if (selectedPlant(); as plant) {
+  <div class="modal-backdrop fade show"></div>
+  <div
+    class="modal fade show d-block"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="detailsModalTitle"
+    (click)="closeDetails()"
+    (keydown.escape)="closeDetails()"
+  >
+    <div class="modal-dialog modal-dialog-centered modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="detailsModalTitle">{{ plant.product_name }}</h2>
+          <button type="button" class="btn-close" aria-label="Close" (click)="closeDetails()"></button>
+        </div>
+        <div class="modal-body row g-4">
+          <div class="col-md-6">
+            @if (plant.product_image; as imageSrc) {
+              <img [src]="imageSrc" [alt]="plant.product_name" class="details-image" />
+            }
+          </div>
+          <div class="col-md-6">
+            <span class="badge text-bg-success mb-3">{{ plant.category || 'Other' }}</span>
+            @if (plant.description) {
+              <p>{{ plant.description }}</p>
+            }
+            <dl class="care-list">
+              @if (plant.light_requirement) {
+                <div><dt>Light</dt><dd>{{ plant.light_requirement }}</dd></div>
+              }
+              @if (plant.watering_frequency) {
+                <div><dt>Watering</dt><dd>{{ plant.watering_frequency }}</dd></div>
+              }
+            </dl>
+          </div>
+        </div>
       </div>
     </div>
   </div>

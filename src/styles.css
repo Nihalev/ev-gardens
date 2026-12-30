@@ -7,3 +7,35 @@ body {
     sans-serif;
   background-color: #f8f9fa;
 }
+
+body.dark-mode {
+  background-color: #18201b;
+  color: #e8f0ea;
+}
+
+body.dark-mode main,
+body.dark-mode .modal-content {
+  color: #e8f0ea;
+}
+
+body.dark-mode .plant-card,
+body.dark-mode .empty-state {
+  background-color: #243128;
+}
+
+body.dark-mode .name,
+body.dark-mode .form-label {
+  color: #e8f0ea;
+}
+
+body.dark-mode .form-control,
+body.dark-mode .form-select,
+body.dark-mode textarea {
+  background-color: #1d2821;
+  border-color: #526457;
+  color: #e8f0ea;
+}
+
+body.dark-mode .modal-content {
+  background-color: #243128;
+}

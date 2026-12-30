@@ -10,8 +10,11 @@ import { Plant } from '../models/plant.model';
 })
 export class PlantCard {
   readonly plant = input.required<Plant>();
+  readonly favorite = input(false);
   readonly remove = output<Plant>();
   readonly edit = output<Plant>();
+  readonly view = output<Plant>();
+  readonly toggleFavorite = output<Plant>();
 
   onDeleteClicked(): void {
     const plant = this.plant();
@@ -22,5 +25,13 @@ export class PlantCard {
 
   onEditClicked(): void {
     this.edit.emit(this.plant());
+  }
+
+  onViewClicked(): void {
+    this.view.emit(this.plant());
+  }
+
+  onFavoriteClicked(): void {
+    this.toggleFavorite.emit(this.plant());
   }
 }

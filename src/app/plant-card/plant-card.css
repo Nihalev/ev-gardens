@@ -29,6 +29,12 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  cursor: pointer;
+}
+
+.favorite-button {
+  color: #b58100;
+  text-decoration: none;
 }
 
 .image-placeholder {
