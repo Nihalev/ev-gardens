@@ -14,6 +14,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Header } from './header/header';
 import { Plant } from './models/plant.model';
 import { PlantCard } from './plant-card/plant-card';
+import { firstValueFrom } from 'rxjs';
 import { AuditLog, CareStats, HealthEntry, PlantService } from './services/plant.service';
 import { AuthService } from './services/auth.service';
 import { compressImageFile } from './utils/image-compression';
@@ -27,6 +28,15 @@ export type CategoryFilter = 'all' | string;
 export interface ToastMessage {
   message: string;
   kind: 'success' | 'danger';
+}
+
+interface OfflineMutation {
+  id: string;
+  method: 'create' | 'update' | 'delete';
+  plantId?: number;
+  payload?: Omit<Plant, 'id'> | Partial<Omit<Plant, 'id'>>;
+  basedOn?: string;
+  createdAt: string;
 }
 
 interface CalendarDay {
@@ -91,6 +101,8 @@ export class App implements OnInit {
   protected readonly healthLoading = signal(false);
   private readonly healthPhotoFile = signal<File | null>(null);
   protected readonly healthPhotoBusy = signal(false);
+  protected readonly pendingSyncCount = signal(0);
+  protected readonly syncConflicts = signal<string[]>([]);
   protected readonly notificationsEnabled = signal(false);
   protected readonly offline = signal(false);
   protected readonly calendarMonth = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -213,11 +225,16 @@ export class App implements OnInit {
   ngOnInit(): void {
     this.loadPreferences();
     this.loadPlants();
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+      void this.syncOfflineMutations();
+    }
     if (typeof window !== 'undefined') {
       this.offline.set(!navigator.onLine);
+      this.refreshPendingSyncCount();
       window.addEventListener('online', () => {
         this.offline.set(false);
         this.loadPlants();
+        void this.syncOfflineMutations();
       });
       window.addEventListener('offline', () => this.offline.set(true));
     }
@@ -233,6 +250,85 @@ export class App implements OnInit {
       this.notificationsEnabled.set(permission === 'granted');
       if (permission === 'granted') this.notifyDueCare();
     });
+  }
+
+  private queueKey = 'ev-gardens-offline-mutations';
+
+  private getOfflineMutations(): OfflineMutation[] {
+    if (typeof window === 'undefined') return [];
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem(this.queueKey) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveOfflineMutations(mutations: OfflineMutation[]): void {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(this.queueKey, JSON.stringify(mutations));
+    this.refreshPendingSyncCount();
+  }
+
+  private refreshPendingSyncCount(): void {
+    this.pendingSyncCount.set(this.getOfflineMutations().length);
+  }
+
+  private queueOfflineMutation(mutation: Omit<OfflineMutation, 'id' | 'createdAt'>): void {
+    const mutations = this.getOfflineMutations();
+    mutations.push({
+      ...mutation,
+      id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
+      createdAt: new Date().toISOString(),
+    });
+    this.saveOfflineMutations(mutations);
+  }
+
+  private async syncOfflineMutations(): Promise<void> {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    const mutations = this.getOfflineMutations();
+    if (mutations.length === 0) return;
+
+    const remaining: OfflineMutation[] = [];
+    const conflicts: string[] = [];
+
+    for (const mutation of mutations) {
+      try {
+        if (mutation.method === 'create') {
+          await firstValueFrom(this.plantService.addPlant(mutation.payload as Omit<Plant, 'id'>));
+        } else if (mutation.method === 'delete' && mutation.plantId !== undefined) {
+          await firstValueFrom(this.plantService.deletePlant(mutation.plantId));
+        } else if (mutation.method === 'update' && mutation.plantId !== undefined) {
+          if (mutation.basedOn) {
+            const current = await firstValueFrom(this.plantService.getPlants());
+            const serverPlant = current.find((plant) => plant.id === mutation.plantId);
+            if (!serverPlant) {
+              conflicts.push(`Plant ${mutation.plantId} was deleted on the server.`);
+              remaining.push(mutation);
+              continue;
+            }
+            const serverSnapshot = JSON.stringify(serverPlant);
+            if (mutation.basedOn !== serverSnapshot) {
+              conflicts.push(`"${serverPlant.product_name}" changed on the server. Resolve before retrying.`);
+              remaining.push(mutation);
+              continue;
+            }
+          }
+          await firstValueFrom(this.plantService.updatePlant(mutation.plantId, mutation.payload as Partial<Omit<Plant, 'id'>>));
+        }
+      } catch {
+        remaining.push(mutation);
+      }
+    }
+
+    this.saveOfflineMutations(remaining);
+    this.syncConflicts.set(conflicts);
+    if (remaining.length === 0 && conflicts.length === 0) {
+      this.showToast('Offline changes synced.', 'success');
+      this.loadPlants();
+    } else if (remaining.length > 0) {
+      this.showToast(`${remaining.length} change(s) remain queued.`, 'danger');
+    }
   }
 
   private notifyDueCare(): void {
@@ -630,6 +726,15 @@ export class App implements OnInit {
     this.deleting.set(true);
     this.errorMessage.set(null);
 
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      this.queueOfflineMutation({ method: 'delete', plantId: id });
+      this.plants.update((list) => list.filter((plant) => plant.id !== id));
+      this.deleting.set(false);
+      this.plantPendingDelete.set(null);
+      this.showToast(`Queued deletion for "${target.product_name}".`, 'success');
+      return;
+    }
+
     this.plantService.deletePlant(id).subscribe({
       next: () => {
         this.plants.update((list) => list.filter((plant) => plant.id !== id));
@@ -755,6 +860,24 @@ export class App implements OnInit {
           ...(newImage ? { product_image: newImage } : {}),
         };
 
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        this.queueOfflineMutation({
+          method: 'update',
+          plantId: targetId,
+          payload: changes,
+          basedOn: JSON.stringify(current),
+        });
+        this.plants.update((list) => list.map((plant) =>
+          plant.id === targetId ? { ...plant, ...changes } : plant,
+        ) as Plant[]);
+        this.saving.set(false);
+        this.modalOpen.set(false);
+        this.resetModalState();
+        this.restoreFocus();
+        this.showToast(`Queued update for "${trimmedName}".`, 'success');
+        return;
+      }
+
       this.plantService.updatePlant(targetId, changes).subscribe({
         next: (updated) => {
           this.plants.update((list) =>
@@ -771,6 +894,18 @@ export class App implements OnInit {
           this.saving.set(false);
         },
       });
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      this.queueOfflineMutation({ method: 'create', payload });
+      const optimistic: Plant = { ...payload, id: -(Date.now()) };
+      this.plants.update((list) => [optimistic, ...list]);
+      this.saving.set(false);
+      this.modalOpen.set(false);
+      this.resetModalState();
+      this.restoreFocus();
+      this.showToast(`Queued creation for "${trimmedName}".`, 'success');
       return;
     }
 

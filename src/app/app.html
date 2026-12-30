@@ -20,9 +20,11 @@
   }
 
   <main>
-    @if (offline()) {
+    @if (offline() || pendingSyncCount() > 0 || syncConflicts().length > 0) {
       <div class="alert alert-warning mx-3 mt-3" role="status">
-        You are offline. Showing the latest saved catalog. Management changes require a connection.
+        @if (offline()) { <span>You are offline. Showing the latest saved catalog. </span> }
+        @if (pendingSyncCount() > 0) { <span>{{ pendingSyncCount() }} change(s) queued for sync. </span> }
+        @if (syncConflicts().length > 0) { <span>{{ syncConflicts().length }} sync conflict(s) need review.</span> }
       </div>
     }
     <div class="toolbar">
