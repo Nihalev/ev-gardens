@@ -10,7 +10,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { switchMap } from 'rxjs';
 import { Header } from './header/header';
 import { Plant } from './models/plant.model';
 import { PlantCard } from './plant-card/plant-card';
@@ -271,29 +270,28 @@ export class App implements OnInit {
     this.formError.set(null);
 
     if (current?.id !== undefined) {
-      // Create the replacement first so canceling or failing an edit never loses the existing plant.
-      // Preserves compatibility with the backend's GET/POST/DELETE endpoints.
-      const previousId = current.id;
-      this.plantService
-        .addPlant(payload)
-        .pipe(
-          switchMap((created) =>
-            this.plantService.deletePlant(previousId).pipe(switchMap(() => [created])),
-          ),
-        )
-        .subscribe({
-          next: (created) => {
-            this.plants.update((list) => [created, ...list.filter((p) => p.id !== previousId)]);
-            this.saving.set(false);
-            this.modalOpen.set(false);
-            this.resetModalState();
-            this.showToast(`Updated "${created.product_name}".`, 'success');
-          },
-          error: () => {
-            this.formError.set('Failed to update plant. Please try again.');
-            this.saving.set(false);
-          },
-        });
+      const targetId = current.id;
+      const newImage = this.selectedImageDataUrl();
+      const changes: Partial<Omit<Plant, 'id'>> = {
+        product_name: trimmedName,
+        ...(newImage ? { product_image: newImage } : {}),
+      };
+
+      this.plantService.updatePlant(targetId, changes).subscribe({
+        next: (updated) => {
+          this.plants.update((list) =>
+            list.map((plant) => (plant.id === targetId ? updated : plant)),
+          );
+          this.saving.set(false);
+          this.modalOpen.set(false);
+          this.resetModalState();
+          this.showToast(`Updated "${updated.product_name}".`, 'success');
+        },
+        error: () => {
+          this.formError.set('Failed to update plant. Please try again.');
+          this.saving.set(false);
+        },
+      });
       return;
     }
 
