@@ -92,6 +92,7 @@ export class App implements OnInit {
   private readonly healthPhotoFile = signal<File | null>(null);
   protected readonly healthPhotoBusy = signal(false);
   protected readonly notificationsEnabled = signal(false);
+  protected readonly offline = signal(false);
   protected readonly calendarMonth = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 
   protected readonly plantForm = this.fb.group({
@@ -212,6 +213,14 @@ export class App implements OnInit {
   ngOnInit(): void {
     this.loadPreferences();
     this.loadPlants();
+    if (typeof window !== 'undefined') {
+      this.offline.set(!navigator.onLine);
+      window.addEventListener('online', () => {
+        this.offline.set(false);
+        this.loadPlants();
+      });
+      window.addEventListener('offline', () => this.offline.set(true));
+    }
   }
 
   enableCareNotifications(): void {
@@ -253,10 +262,25 @@ export class App implements OnInit {
       next: (res) => {
         // Store newest-first by default so sorting by 'oldest' reverses cleanly.
         this.plants.set([...res].reverse());
+        window.localStorage.setItem('ev-gardens-offline-plants', JSON.stringify(res));
         this.loading.set(false);
         this.notifyDueCare();
       },
       error: () => {
+        const cached = typeof window !== 'undefined'
+          ? window.localStorage.getItem('ev-gardens-offline-plants')
+          : null;
+        if (cached && typeof navigator !== 'undefined' && navigator.onLine === false) {
+          try {
+            this.plants.set([...JSON.parse(cached)].reverse());
+            this.offline.set(true);
+            this.errorMessage.set(null);
+            this.loading.set(false);
+            return;
+          } catch {
+            // Fall through to the standard error message.
+          }
+        }
         this.errorMessage.set('Failed to load plants. Please try again.');
         this.loading.set(false);
       },
@@ -292,7 +316,7 @@ export class App implements OnInit {
   }
 
   requestHealthEntry(plant: Plant): void {
-    if (!plant.id || !this.requireAdmin()) return;
+    if (!plant.id || !this.requireManager()) return;
     this.selectedPlant.set(plant);
     this.healthNote.set('');
     this.healthLoading.set(true);
@@ -377,7 +401,7 @@ export class App implements OnInit {
   }
 
   openAddModal(): void {
-    if (!this.requireAdmin()) {
+    if (!this.requireManager()) {
       return;
     }
     this.captureFocus();
@@ -386,7 +410,7 @@ export class App implements OnInit {
   }
 
   openEditModal(plant: Plant): void {
-    if (!this.requireAdmin()) {
+    if (!this.requireManager()) {
       return;
     }
     this.captureFocus();
@@ -423,7 +447,7 @@ export class App implements OnInit {
   }
 
   requestDelete(plant: Plant): void {
-    if (!this.requireAdmin()) {
+    if (!this.requireManager()) {
       return;
     }
     if (plant.id === undefined) {
@@ -817,12 +841,12 @@ export class App implements OnInit {
     );
   }
 
-  private requireAdmin(): boolean {
+  private requireManager(): boolean {
     if (!this.authService.isAuthenticated()) {
       this.openLogin();
       return false;
     }
-    if (this.authService.isAdmin()) {
+    if (this.authService.canManage()) {
       return true;
     }
     this.showToast('Administrator access is required to manage plants.', 'danger');

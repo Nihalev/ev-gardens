@@ -20,14 +20,19 @@
   }
 
   <main>
+    @if (offline()) {
+      <div class="alert alert-warning mx-3 mt-3" role="status">
+        You are offline. Showing the latest saved catalog. Management changes require a connection.
+      </div>
+    }
     <div class="toolbar">
       <div class="d-flex align-items-center gap-2">
         <button type="button" class="btn btn-success" (click)="openAddModal()">Add Plant</button>
         @if (authService.isAuthenticated()) {
           <button type="button" class="btn btn-outline-secondary" (click)="signOut()">Sign out</button>
-          @if (authService.isAdmin()) {
+          @if (authService.canManage()) {
             <button type="button" class="btn btn-outline-primary" (click)="toggleAdminPanel()">
-              Admin
+              {{ authService.isAdmin() ? 'Admin' : 'Editor' }}
             </button>
           }
         } @else {

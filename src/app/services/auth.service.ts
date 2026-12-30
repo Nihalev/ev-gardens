@@ -12,9 +12,10 @@ export class AuthService {
   );
 
   readonly session = signal<Session | null>(null);
-  readonly role = signal<'admin' | 'user' | null>(null);
+  readonly role = signal<'admin' | 'editor' | 'viewer' | null>(null);
   readonly isAuthenticated = computed(() => this.session() !== null);
   readonly isAdmin = computed(() => this.role() === 'admin');
+  readonly canManage = computed(() => this.role() === 'admin' || this.role() === 'editor');
 
   constructor() {
     void this.initialize();
@@ -58,10 +59,10 @@ export class AuthService {
       const response = await fetch(environment.authUrl, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const payload = (await response.json()) as { role?: 'admin' | 'user' };
-      this.role.set(payload.role ?? 'user');
+      const payload = (await response.json()) as { role?: 'admin' | 'editor' | 'viewer' };
+      this.role.set(payload.role ?? 'viewer');
     } catch {
-      this.role.set('user');
+      this.role.set('viewer');
     }
   }
 
