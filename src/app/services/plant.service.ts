@@ -10,6 +10,14 @@ interface ApiEnvelope<T> {
 }
 
 type PlantApiResponse = Plant | ApiEnvelope<Plant>;
+type PlantsApiResponse = Plant[] | ApiEnvelope<Plant[]>;
+
+function unwrapPlants(response: PlantsApiResponse): Plant[] {
+  if (Array.isArray(response)) {
+    return response;
+  }
+  return response.data;
+}
 
 function unwrapPlant(response: PlantApiResponse): Plant {
   if ('data' in response && response.data && typeof response.data === 'object') {
@@ -31,7 +39,7 @@ export class PlantService {
   }
 
   getPlants(): Observable<Plant[]> {
-    return this.http.get<Plant[]>(this.baseUrl);
+    return this.http.get<PlantsApiResponse>(this.baseUrl).pipe(map(unwrapPlants));
   }
 
   addPlant(plant: Omit<Plant, 'id'>): Observable<Plant> {

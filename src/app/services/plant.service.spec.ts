@@ -36,6 +36,20 @@ describe('PlantService', () => {
     expect(result).toEqual(mockPlants);
   });
 
+  it('should fetch plants from an API envelope', () => {
+    const mockPlants: Plant[] = [
+      { id: 4, product_name: 'Pothos', product_image: 'data:image/png;base64,pothos' },
+    ];
+
+    let result: Plant[] | undefined;
+    service.getPlants().subscribe((plants) => (result = plants));
+
+    const req = httpMock.expectOne(environment.apiUrl);
+    req.flush({ status: 'success', data: mockPlants });
+
+    expect(result).toEqual(mockPlants);
+  });
+
   it('should add a plant and unwrap Django envelope response', () => {
     const payload = { product_name: 'Fern', product_image: 'data:image/png;base64,xyz' };
     const created: Plant = { id: 2, ...payload };

@@ -39,6 +39,7 @@ export class App implements OnInit {
   private readonly plantNameInput = viewChild<ElementRef<HTMLInputElement>>('plantNameInput');
 
   private toastTimerId: ReturnType<typeof setTimeout> | null = null;
+  private previouslyFocusedElement: HTMLElement | null = null;
 
   protected readonly title = signal('Ev-gardens');
   protected readonly plants = signal<Plant[]>([]);
@@ -135,11 +136,13 @@ export class App implements OnInit {
   }
 
   openAddModal(): void {
+    this.captureFocus();
     this.resetModalState();
     this.modalOpen.set(true);
   }
 
   openEditModal(plant: Plant): void {
+    this.captureFocus();
     this.resetModalState();
     this.editingPlant.set(plant);
     this.plantForm.controls.product_name.setValue(plant.product_name);
@@ -152,6 +155,7 @@ export class App implements OnInit {
     }
     this.modalOpen.set(false);
     this.resetModalState();
+    this.restoreFocus();
   }
 
   onModalBackdropClick(event: MouseEvent): void {
@@ -285,6 +289,7 @@ export class App implements OnInit {
           this.saving.set(false);
           this.modalOpen.set(false);
           this.resetModalState();
+          this.restoreFocus();
           this.showToast(`Updated "${updated.product_name}".`, 'success');
         },
         error: () => {
@@ -301,6 +306,7 @@ export class App implements OnInit {
         this.saving.set(false);
         this.modalOpen.set(false);
         this.resetModalState();
+        this.restoreFocus();
         this.showToast(`Added "${created.product_name}".`, 'success');
       },
       error: () => {
@@ -334,5 +340,16 @@ export class App implements OnInit {
     this.processingImage.set(false);
     this.formError.set(null);
     this.plantForm.reset({ product_name: '' });
+  }
+
+  private captureFocus(): void {
+    const activeElement = document.activeElement;
+    this.previouslyFocusedElement = activeElement instanceof HTMLElement ? activeElement : null;
+  }
+
+  private restoreFocus(): void {
+    const element = this.previouslyFocusedElement;
+    this.previouslyFocusedElement = null;
+    queueMicrotask(() => element?.focus());
   }
 }

@@ -45,3 +45,8 @@ The API endpoint is configured in:
 
 - `src/environments/environment.ts` (production)
 - `src/environments/environment.development.ts` (development)
+
+## Supported Node.js version
+
+Angular 22 requires Node.js `22.22.3` or newer. The project declares this requirement in
+`.nvmrc` and `package.json`.
