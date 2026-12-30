@@ -4,23 +4,24 @@
 }
 
 .plant-card {
-  border-radius: 0.9rem;
+  border: 1px solid rgba(39, 83, 56, 0.07);
+  border-radius: 1.1rem;
   overflow: hidden;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(39, 83, 56, 0.08);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
 .plant-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  transform: translateY(-4px);
+  border-color: rgba(69, 125, 86, 0.18);
+  box-shadow: 0 18px 38px rgba(39, 83, 56, 0.14);
 }
 
 .image-frame {
   width: 100%;
   aspect-ratio: 4 / 3;
-  background-color: #e9ecef;
+  background: linear-gradient(135deg, #edf3ed, #f7f8f5);
   overflow: hidden;
 }
 
@@ -30,17 +31,23 @@
   object-fit: cover;
   display: block;
   cursor: pointer;
+  transition: transform 0.35s ease;
+}
+
+.plant-card:hover .product-image {
+  transform: scale(1.025);
 }
 
 .favorite-button {
-  color: #b58100;
+  color: #9a7414;
   text-decoration: none;
+  font-weight: 600;
 }
 
 .image-placeholder {
   width: 100%;
   height: 100%;
-  color: #6c757d;
+  color: #7a847d;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -48,23 +55,27 @@
 }
 
 .name {
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: #212529;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: #1f3d2b;
   word-break: break-word;
 }
 
 .care-list {
-  color: #6c757d;
+  color: #66736b;
 }
 
 .care-list div {
   display: flex;
   gap: 0.35rem;
+  padding: 0.12rem 0;
 }
 
 .care-list dt {
-  font-weight: 600;
+  min-width: 3.2rem;
+  font-weight: 700;
+  color: #3f604b;
 }
 
 .care-list dd {

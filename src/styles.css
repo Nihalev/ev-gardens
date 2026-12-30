@@ -1,15 +1,21 @@
 body {
+  min-height: 100vh;
   font-size: 100%;
   font-family:
     'Poppins',
     system-ui,
     -apple-system,
     sans-serif;
-  background-color: #f8f9fa;
+  background:
+    radial-gradient(circle at 15% 0%, rgba(194, 220, 199, 0.28), transparent 24rem),
+    linear-gradient(180deg, #fbfcfa 0%, #f3f6f2 100%);
+  color: #203328;
 }
 
 body.dark-mode {
-  background-color: #18201b;
+  background:
+    radial-gradient(circle at 15% 0%, rgba(69, 125, 86, 0.15), transparent 24rem),
+    linear-gradient(180deg, #18201b 0%, #111713 100%);
   color: #e8f0ea;
 }
 
@@ -38,4 +44,41 @@ body.dark-mode textarea {
 
 body.dark-mode .modal-content {
   background-color: #243128;
+}
+
+body.dark-mode .toolbar,
+body.dark-mode .care-calendar,
+body.dark-mode .calendar-day {
+  background: #1d2821;
+  border-color: #405247;
+}
+
+body.dark-mode .calendar-day.has-care {
+  background: #223629;
+  border-color: #678c70;
+}
+
+body.dark-mode .calendar-plant {
+  background: #304a37;
+  color: #d8eddd;
+}
+
+body.dark-mode .admin-panel {
+  background: linear-gradient(135deg, #203128, #1a261f);
+  border-color: #405247;
+}
+
+.btn,
+.form-control,
+.form-select,
+.modal-content,
+.alert {
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.form-control:focus,
+.form-select:focus,
+.btn:focus-visible {
+  box-shadow: 0 0 0 0.22rem rgba(72, 137, 91, 0.18);
+  border-color: #72a380;
 }
