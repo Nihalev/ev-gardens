@@ -10,8 +10,14 @@ describe('App', () => {
 
   const samplePlants: Plant[] = [
     { id: 1, product_name: 'Rose', product_image: 'data:image/png;base64,rose' },
-    { id: 2, product_name: 'Tulip', product_image: 'data:image/png;base64,tulip' },
+    { id: 2, product_name: 'Aloe', product_image: 'data:image/png;base64,aloe' },
+    { id: 3, product_name: 'Tulip', product_image: 'data:image/png;base64,tulip' },
   ];
+
+  const getRenderedNames = (fixture: { nativeElement: unknown }): string[] =>
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.name')).map(
+      (n) => n.textContent?.trim() ?? '',
+    );
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -26,21 +32,38 @@ describe('App', () => {
     httpMock.verify();
   });
 
-  it('should load and display plants', async () => {
+  it('should load and display plants newest-first by default', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
 
-    const req = httpMock.expectOne(environment.apiUrl);
-    req.flush(samplePlants);
+    httpMock.expectOne(environment.apiUrl).flush(samplePlants);
     await fixture.whenStable();
 
-    const el = fixture.nativeElement as HTMLElement;
-    const names = Array.from(el.querySelectorAll('.name')).map((node) => node.textContent?.trim());
-    // Displayed newest-first (reversed)
-    expect(names).toEqual(['Tulip', 'Rose']);
+    expect(getRenderedNames(fixture)).toEqual(['Tulip', 'Aloe', 'Rose']);
   });
 
-  it('should filter plants and stay in sync after delete', async () => {
+  it('should sort plants by oldest and name', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    fixture.detectChanges();
+
+    httpMock.expectOne(environment.apiUrl).flush(samplePlants);
+    await fixture.whenStable();
+
+    app.onSortChange('oldest');
+    await fixture.whenStable();
+    expect(getRenderedNames(fixture)).toEqual(['Rose', 'Aloe', 'Tulip']);
+
+    app.onSortChange('name-asc');
+    await fixture.whenStable();
+    expect(getRenderedNames(fixture)).toEqual(['Aloe', 'Rose', 'Tulip']);
+
+    app.onSortChange('name-desc');
+    await fixture.whenStable();
+    expect(getRenderedNames(fixture)).toEqual(['Tulip', 'Rose', 'Aloe']);
+  });
+
+  it('should require delete confirmation, stay in sync with search, and show toast', async () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
     fixture.detectChanges();
@@ -50,22 +73,32 @@ describe('App', () => {
 
     app.onSearch('tul');
     await fixture.whenStable();
-    let names = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.name')).map(
-      (n) => n.textContent?.trim(),
-    );
-    expect(names).toEqual(['Tulip']);
+    expect(getRenderedNames(fixture)).toEqual(['Tulip']);
 
-    app.removePlant(2);
-    const delReq = httpMock.expectOne(`${environment.apiUrl}2/`);
+    // Request delete opens confirmation modal without issuing HTTP DELETE yet.
+    app.requestDelete(samplePlants[2]);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Delete plant?');
+
+    // Canceling leaves the plant intact.
+    app.cancelDelete();
+    await fixture.whenStable();
+    expect(getRenderedNames(fixture)).toEqual(['Tulip']);
+
+    // Confirming sends DELETE and updates filtered list + toast.
+    app.requestDelete(samplePlants[2]);
+    app.confirmDelete();
+
+    const delReq = httpMock.expectOne(`${environment.apiUrl}3/`);
     expect(delReq.request.method).toBe('DELETE');
     delReq.flush(null);
     await fixture.whenStable();
 
-    names = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.name')).map((n) =>
-      n.textContent?.trim(),
-    );
-    expect(names).toEqual([]);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('No plants match "tul"');
+    expect(getRenderedNames(fixture)).toEqual([]);
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('No plants match "tul"');
+    expect(text).toContain('Deleted "Tulip".');
+    app.dismissToast();
   });
 
   it('should not delete plant when opening and canceling edit modal', async () => {
@@ -84,14 +117,10 @@ describe('App', () => {
     await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).querySelector('.modal')).toBeNull();
 
-    // No DELETE request should have been issued (verified in afterEach)
-    const names = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.name')).map(
-      (n) => n.textContent?.trim(),
-    );
-    expect(names).toEqual(['Tulip', 'Rose']);
+    expect(getRenderedNames(fixture)).toEqual(['Tulip', 'Aloe', 'Rose']);
   });
 
-  it('should show error state when initial load fails', async () => {
+  it('should show error banner without empty-state message when initial load fails', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
 
@@ -101,6 +130,8 @@ describe('App', () => {
     });
     await fixture.whenStable();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Failed to load plants');
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Failed to load plants');
+    expect(text).not.toContain('There are no plants added yet');
   });
 });

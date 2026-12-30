@@ -1,12 +1,31 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { switchMap } from 'rxjs';
 import { Header } from './header/header';
 import { Plant } from './models/plant.model';
 import { PlantCard } from './plant-card/plant-card';
 import { PlantService } from './services/plant.service';
+import { compressImageFile } from './utils/image-compression';
 
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const TOAST_DURATION_MS = 3500;
+
+export type SortOption = 'newest' | 'oldest' | 'name-asc' | 'name-desc';
+
+export interface ToastMessage {
+  message: string;
+  kind: 'success' | 'danger';
+}
 
 @Component({
   selector: 'app-root',
@@ -17,17 +36,27 @@ const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 export class App implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly plantService = inject(PlantService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly plantNameInput = viewChild<ElementRef<HTMLInputElement>>('plantNameInput');
+
+  private toastTimerId: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly title = signal('Ev-gardens');
   protected readonly plants = signal<Plant[]>([]);
   protected readonly searchQuery = signal('');
+  protected readonly sortBy = signal<SortOption>('newest');
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
+  protected readonly deleting = signal(false);
+  protected readonly processingImage = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly toast = signal<ToastMessage | null>(null);
 
   protected readonly modalOpen = signal(false);
   protected readonly editingPlant = signal<Plant | null>(null);
+  protected readonly plantPendingDelete = signal<Plant | null>(null);
   protected readonly selectedImageDataUrl = signal<string | null>(null);
+  protected readonly compressedImageKb = signal<number | null>(null);
   protected readonly formError = signal<string | null>(null);
 
   protected readonly plantForm = this.fb.group({
@@ -37,10 +66,21 @@ export class App implements OnInit {
   protected readonly filteredPlants = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
     const list = this.plants();
-    if (!query) {
-      return list;
+    const filtered = query
+      ? list.filter((plant) => plant.product_name.toLowerCase().includes(query))
+      : [...list];
+
+    switch (this.sortBy()) {
+      case 'oldest':
+        return filtered.reverse();
+      case 'name-asc':
+        return filtered.sort((a, b) => a.product_name.localeCompare(b.product_name));
+      case 'name-desc':
+        return filtered.sort((a, b) => b.product_name.localeCompare(a.product_name));
+      case 'newest':
+      default:
+        return filtered;
     }
-    return list.filter((plant) => plant.product_name.toLowerCase().includes(query));
   });
 
   protected readonly isEditing = computed(() => this.editingPlant() !== null);
@@ -48,6 +88,20 @@ export class App implements OnInit {
   protected readonly previewImageUrl = computed(
     () => this.selectedImageDataUrl() ?? this.editingPlant()?.product_image ?? null,
   );
+
+  constructor() {
+    effect(() => {
+      if (this.modalOpen()) {
+        queueMicrotask(() => this.plantNameInput()?.nativeElement.focus());
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      if (this.toastTimerId !== null) {
+        clearTimeout(this.toastTimerId);
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.loadPlants();
@@ -59,6 +113,7 @@ export class App implements OnInit {
 
     this.plantService.getPlants().subscribe({
       next: (res) => {
+        // Store newest-first by default so sorting by 'oldest' reverses cleanly.
         this.plants.set([...res].reverse());
         this.loading.set(false);
       },
@@ -71,6 +126,13 @@ export class App implements OnInit {
 
   onSearch(query: string): void {
     this.searchQuery.set(query);
+  }
+
+  onSortChange(value: string): void {
+    const allowed: SortOption[] = ['newest', 'oldest', 'name-asc', 'name-desc'];
+    if (allowed.includes(value as SortOption)) {
+      this.sortBy.set(value as SortOption);
+    }
   }
 
   openAddModal(): void {
@@ -93,10 +155,62 @@ export class App implements OnInit {
     this.resetModalState();
   }
 
-  onFileSelected(event: Event): void {
+  onModalBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeModal();
+    }
+  }
+
+  requestDelete(plant: Plant): void {
+    if (plant.id === undefined) {
+      return;
+    }
+    this.plantPendingDelete.set(plant);
+  }
+
+  cancelDelete(): void {
+    if (this.deleting()) {
+      return;
+    }
+    this.plantPendingDelete.set(null);
+  }
+
+  onDeleteBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.cancelDelete();
+    }
+  }
+
+  confirmDelete(): void {
+    const target = this.plantPendingDelete();
+    if (!target || target.id === undefined) {
+      return;
+    }
+
+    const id = target.id;
+    this.deleting.set(true);
+    this.errorMessage.set(null);
+
+    this.plantService.deletePlant(id).subscribe({
+      next: () => {
+        this.plants.update((list) => list.filter((plant) => plant.id !== id));
+        this.deleting.set(false);
+        this.plantPendingDelete.set(null);
+        this.showToast(`Deleted "${target.product_name}".`, 'success');
+      },
+      error: () => {
+        this.deleting.set(false);
+        this.plantPendingDelete.set(null);
+        this.showToast('Failed to delete plant. Please try again.', 'danger');
+      },
+    });
+  }
+
+  async onFileSelected(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     this.formError.set(null);
+    this.compressedImageKb.set(null);
 
     if (!file) {
       this.selectedImageDataUrl.set(null);
@@ -117,20 +231,24 @@ export class App implements OnInit {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        this.selectedImageDataUrl.set(reader.result);
-      }
-    };
-    reader.onerror = () => {
+    this.processingImage.set(true);
+    try {
+      const result = await compressImageFile(file);
+      this.selectedImageDataUrl.set(result.dataUrl);
+      this.compressedImageKb.set(Math.max(1, Math.round(result.byteSize / 1024)));
+    } catch {
       this.formError.set('Could not read the selected image file.');
       this.selectedImageDataUrl.set(null);
-    };
-    reader.readAsDataURL(file);
+    } finally {
+      this.processingImage.set(false);
+    }
   }
 
   savePlant(): void {
+    if (this.processingImage()) {
+      return;
+    }
+
     const trimmedName = this.plantForm.controls.product_name.value.trim();
     if (!trimmedName) {
       this.formError.set('Plant name is required.');
@@ -160,9 +278,7 @@ export class App implements OnInit {
         .addPlant(payload)
         .pipe(
           switchMap((created) =>
-            this.plantService.deletePlant(previousId).pipe(
-              switchMap(() => [created]),
-            ),
+            this.plantService.deletePlant(previousId).pipe(switchMap(() => [created])),
           ),
         )
         .subscribe({
@@ -171,6 +287,7 @@ export class App implements OnInit {
             this.saving.set(false);
             this.modalOpen.set(false);
             this.resetModalState();
+            this.showToast(`Updated "${created.product_name}".`, 'success');
           },
           error: () => {
             this.formError.set('Failed to update plant. Please try again.');
@@ -186,6 +303,7 @@ export class App implements OnInit {
         this.saving.set(false);
         this.modalOpen.set(false);
         this.resetModalState();
+        this.showToast(`Added "${created.product_name}".`, 'success');
       },
       error: () => {
         this.formError.set('Failed to add plant. Please try again.');
@@ -194,22 +312,28 @@ export class App implements OnInit {
     });
   }
 
-  removePlant(id: number): void {
-    this.errorMessage.set(null);
+  dismissToast(): void {
+    if (this.toastTimerId !== null) {
+      clearTimeout(this.toastTimerId);
+      this.toastTimerId = null;
+    }
+    this.toast.set(null);
+  }
 
-    this.plantService.deletePlant(id).subscribe({
-      next: () => {
-        this.plants.update((list) => list.filter((plant) => plant.id !== id));
-      },
-      error: () => {
-        this.errorMessage.set('Failed to delete plant. Please try again.');
-      },
-    });
+  private showToast(message: string, kind: 'success' | 'danger'): void {
+    this.dismissToast();
+    this.toast.set({ message, kind });
+    this.toastTimerId = setTimeout(() => {
+      this.toast.set(null);
+      this.toastTimerId = null;
+    }, TOAST_DURATION_MS);
   }
 
   private resetModalState(): void {
     this.editingPlant.set(null);
     this.selectedImageDataUrl.set(null);
+    this.compressedImageKb.set(null);
+    this.processingImage.set(false);
     this.formError.set(null);
     this.plantForm.reset({ product_name: '' });
   }

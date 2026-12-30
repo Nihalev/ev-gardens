@@ -1,29 +1,66 @@
 <div class="container-fluid g-0">
   <app-header />
 
+  @if (toast(); as currentToast) {
+    <div class="toast-region" role="status" aria-live="polite">
+      <div
+        class="alert d-flex align-items-center justify-content-between gap-3 shadow mb-0"
+        [class.alert-success]="currentToast.kind === 'success'"
+        [class.alert-danger]="currentToast.kind === 'danger'"
+      >
+        <span>{{ currentToast.message }}</span>
+        <button
+          type="button"
+          class="btn-close"
+          aria-label="Dismiss notification"
+          (click)="dismissToast()"
+        ></button>
+      </div>
+    </div>
+  }
+
   <main>
     <div class="toolbar">
-      <div class="add-plant">
-        <button type="button" class="btn btn-outline-success" (click)="openAddModal()">
-          Add Plant
-        </button>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-success" (click)="openAddModal()">Add Plant</button>
+        @if (!loading() && plants().length > 0) {
+          <span class="text-secondary small">
+            {{ filteredPlants().length }} of {{ plants().length }}
+          </span>
+        }
       </div>
 
-      <div class="search-plants">
+      <div class="toolbar-controls">
         <input
           type="search"
-          class="form-control"
+          class="form-control search-input"
           placeholder="Search plants"
           aria-label="Search plants"
           [value]="searchQuery()"
           (input)="onSearch(searchInput.value)"
           #searchInput
         />
+
+        <select
+          class="form-select sort-select"
+          aria-label="Sort plants"
+          [value]="sortBy()"
+          (change)="onSortChange(sortSelect.value)"
+          #sortSelect
+        >
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="name-asc">Name (A–Z)</option>
+          <option value="name-desc">Name (Z–A)</option>
+        </select>
       </div>
     </div>
 
     @if (errorMessage(); as error) {
-      <div class="alert alert-danger mt-4 d-flex justify-content-between align-items-center" role="alert">
+      <div
+        class="alert alert-danger mt-4 d-flex justify-content-between align-items-center gap-3"
+        role="alert"
+      >
         <span>{{ error }}</span>
         <button type="button" class="btn btn-sm btn-outline-danger" (click)="loadPlants()">
           Retry
@@ -31,35 +68,33 @@
       </div>
     }
 
-    <section class="plants">
+    <section class="plants mt-4">
       @if (loading()) {
-        <div class="text-center mt-5 text-secondary">
+        <div class="text-center py-5 text-secondary">
+          <div class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></div>
           <span class="fs-5">Loading plants...</span>
         </div>
-      } @else if (plants().length === 0) {
-        <div class="row mt-5">
-          <div class="col text-center">
-            <span class="text-secondary fs-3 fw-semibold fst-italic">There are no plants added yet!</span>
-          </div>
+      } @else if (!errorMessage() && plants().length === 0) {
+        <div class="empty-state text-center py-5">
+          <p class="text-secondary fs-4 fw-medium mb-3">There are no plants added yet.</p>
+          <button type="button" class="btn btn-outline-success" (click)="openAddModal()">
+            Add your first plant
+          </button>
         </div>
-      } @else if (filteredPlants().length === 0) {
-        <div class="row mt-5">
-          <div class="col text-center">
-            <span class="text-secondary fs-4 fst-italic">No plants match "{{ searchQuery() }}".</span>
-          </div>
+      } @else if (!errorMessage() && filteredPlants().length === 0) {
+        <div class="empty-state text-center py-5">
+          <p class="text-secondary fs-5 mb-0">No plants match "{{ searchQuery() }}".</p>
         </div>
-      } @else {
-        @for (plant of filteredPlants(); track plant.id ?? plant.product_name) {
-          <div class="row mt-4">
-            <div class="col">
-              <app-plant-card
-                [plant]="plant"
-                (remove)="removePlant($event)"
-                (edit)="openEditModal($event)"
-              />
-            </div>
-          </div>
-        }
+      } @else if (filteredPlants().length > 0) {
+        <div class="plant-grid">
+          @for (plant of filteredPlants(); track plant.id ?? plant.product_name) {
+            <app-plant-card
+              [plant]="plant"
+              (remove)="requestDelete($event)"
+              (edit)="openEditModal($event)"
+            />
+          }
+        </div>
       }
     </section>
   </main>
@@ -73,6 +108,7 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="plantModalTitle"
+    (click)="onModalBackdropClick($event)"
     (keydown.escape)="closeModal()"
   >
     <div class="modal-dialog modal-dialog-centered">
@@ -99,6 +135,7 @@
             <div class="mb-3">
               <label for="productName" class="form-label">Plant Name</label>
               <input
+                #plantNameInput
                 id="productName"
                 type="text"
                 class="form-control"
@@ -117,7 +154,15 @@
                 (change)="onFileSelected($event)"
               />
               <div class="form-text">
-                {{ isEditing() ? 'Leave empty to keep the current image.' : 'Image up to 5 MB.' }}
+                @if (processingImage()) {
+                  Optimizing image...
+                } @else if (compressedImageKb(); as kb) {
+                  Ready to upload (~{{ kb }} KB after optimization).
+                } @else if (isEditing()) {
+                  Leave empty to keep the current image.
+                } @else {
+                  Images up to 5 MB (automatically resized &amp; compressed).
+                }
               </div>
             </div>
 
@@ -137,11 +182,66 @@
             >
               Cancel
             </button>
-            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            <button
+              type="submit"
+              class="btn btn-success"
+              [disabled]="saving() || processingImage()"
+            >
               {{ saving() ? 'Saving...' : isEditing() ? 'Save Changes' : 'Insert' }}
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+}
+
+@if (plantPendingDelete(); as target) {
+  <div class="modal-backdrop fade show"></div>
+  <div
+    class="modal fade show d-block"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="deleteModalTitle"
+    (click)="onDeleteBackdropClick($event)"
+    (keydown.escape)="cancelDelete()"
+  >
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="deleteModalTitle">Delete plant?</h5>
+          <button
+            type="button"
+            class="btn-close"
+            aria-label="Close"
+            [disabled]="deleting()"
+            (click)="cancelDelete()"
+          ></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0">
+            Are you sure you want to delete <strong>{{ target.product_name }}</strong>?
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="deleting()"
+            (click)="cancelDelete()"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            [disabled]="deleting()"
+            (click)="confirmDelete()"
+          >
+            {{ deleting() ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
       </div>
     </div>
   </div>

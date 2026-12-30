@@ -10,13 +10,13 @@ import { Plant } from '../models/plant.model';
 })
 export class PlantCard {
   readonly plant = input.required<Plant>();
-  readonly remove = output<number>();
+  readonly remove = output<Plant>();
   readonly edit = output<Plant>();
 
   onDeleteClicked(): void {
-    const id = this.plant().id;
-    if (id !== undefined) {
-      this.remove.emit(id);
+    const plant = this.plant();
+    if (plant.id !== undefined) {
+      this.remove.emit(plant);
     }
   }
 

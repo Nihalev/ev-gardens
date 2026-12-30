@@ -6,7 +6,12 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "engines": {
+    "node": ">=22.22.3"
   },
   "private": true,
   "packageManager": "npm@12.2.2",
@@ -16,6 +21,7 @@
     "@angular/core": "^22.3.0",
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
+    "bootstrap": "^5.3.9",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
