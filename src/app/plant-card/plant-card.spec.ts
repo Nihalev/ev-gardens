@@ -25,31 +25,31 @@ describe('PlantCard', () => {
     expect(el.querySelector('img')?.getAttribute('src')).toBe(samplePlant.product_image);
   });
 
-  it('should emit edit and remove events', () => {
+  it('should emit edit and remove events with the plant', () => {
     const fixture = TestBed.createComponent(PlantCard);
     fixture.componentRef.setInput('plant', samplePlant);
     const component = fixture.componentInstance;
 
-    const removedIds: number[] = [];
+    const removedPlants: Plant[] = [];
     const editedPlants: Plant[] = [];
-    component.remove.subscribe((id) => removedIds.push(id));
+    component.remove.subscribe((plant) => removedPlants.push(plant));
     component.edit.subscribe((plant) => editedPlants.push(plant));
 
     component.onEditClicked();
     component.onDeleteClicked();
 
     expect(editedPlants).toEqual([samplePlant]);
-    expect(removedIds).toEqual([7]);
+    expect(removedPlants).toEqual([samplePlant]);
   });
 
   it('should not emit remove when plant id is undefined', () => {
     const fixture = TestBed.createComponent(PlantCard);
     fixture.componentRef.setInput('plant', { product_name: 'Cactus', product_image: null });
 
-    const removedIds: number[] = [];
-    fixture.componentInstance.remove.subscribe((id) => removedIds.push(id));
+    const removedPlants: Plant[] = [];
+    fixture.componentInstance.remove.subscribe((plant) => removedPlants.push(plant));
     fixture.componentInstance.onDeleteClicked();
 
-    expect(removedIds).toEqual([]);
+    expect(removedPlants).toEqual([]);
   });
 });
