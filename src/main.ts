@@ -6,9 +6,6 @@ import { environment } from './environments/environment';
 void import('@sentry/angular').then((Sentry) => {
   Sentry.init({
     dsn: environment.sentryDsn,
-    integrations: [Sentry.browserTracingIntegration()],
-    tracesSampleRate: environment.production ? 0.1 : 0,
-    tracePropagationTargets: ['localhost', /^https:\/\/evgardens-api\.vercel\.app\/api/],
   });
 });
 
