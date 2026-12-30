@@ -120,6 +120,38 @@ describe('App', () => {
     expect(getRenderedNames(fixture)).toEqual(['Tulip', 'Aloe', 'Rose']);
   });
 
+  it('should update plant in place via PATCH and unwrap envelope response', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    fixture.detectChanges();
+
+    httpMock.expectOne(environment.apiUrl).flush(samplePlants);
+    await fixture.whenStable();
+
+    app.openEditModal(samplePlants[0]);
+    await fixture.whenStable();
+
+    const nameInput = (fixture.nativeElement as HTMLElement).querySelector(
+      '#productName',
+    ) as HTMLInputElement;
+    nameInput.value = 'Garden Rose';
+    nameInput.dispatchEvent(new Event('input'));
+    app.savePlant();
+
+    const patchReq = httpMock.expectOne(`${environment.apiUrl}1/`);
+    expect(patchReq.request.method).toBe('PATCH');
+    expect(patchReq.request.body).toEqual({ product_name: 'Garden Rose' });
+    patchReq.flush({
+      status: 'success',
+      data: { ...samplePlants[0], product_name: 'Garden Rose' },
+    });
+    await fixture.whenStable();
+
+    expect(getRenderedNames(fixture)).toEqual(['Tulip', 'Aloe', 'Garden Rose']);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Updated "Garden Rose".');
+    app.dismissToast();
+  });
+
   it('should show error banner without empty-state message when initial load fails', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();

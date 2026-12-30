@@ -36,7 +36,7 @@ describe('PlantService', () => {
     expect(result).toEqual(mockPlants);
   });
 
-  it('should add a plant', () => {
+  it('should add a plant and unwrap Django envelope response', () => {
     const payload = { product_name: 'Fern', product_image: 'data:image/png;base64,xyz' };
     const created: Plant = { id: 2, ...payload };
 
@@ -46,9 +46,40 @@ describe('PlantService', () => {
     const req = httpMock.expectOne(environment.apiUrl);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(payload);
+    req.flush({ status: 'success', data: created });
+
+    expect(result).toEqual(created);
+  });
+
+  it('should add a plant when API returns a bare plant object', () => {
+    const payload = { product_name: 'Iris', product_image: 'data:image/png;base64,iris' };
+    const created: Plant = { id: 3, ...payload };
+
+    let result: Plant | undefined;
+    service.addPlant(payload).subscribe((plant) => (result = plant));
+
+    const req = httpMock.expectOne(environment.apiUrl);
     req.flush(created);
 
     expect(result).toEqual(created);
+  });
+
+  it('should update a plant via PATCH and unwrap envelope response', () => {
+    const updated: Plant = {
+      id: 7,
+      product_name: 'Updated Fern',
+      product_image: 'data:image/png;base64,xyz',
+    };
+
+    let result: Plant | undefined;
+    service.updatePlant(7, { product_name: 'Updated Fern' }).subscribe((plant) => (result = plant));
+
+    const req = httpMock.expectOne(`${environment.apiUrl}7/`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ product_name: 'Updated Fern' });
+    req.flush({ status: 'success', data: updated });
+
+    expect(result).toEqual(updated);
   });
 
   it('should delete a plant by id', () => {
