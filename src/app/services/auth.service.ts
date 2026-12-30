@@ -1,14 +1,14 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { AuthResponse, Session, SupabaseClient, createClient } from '@supabase/supabase-js';
+import type { AuthResponse, Session, SupabaseClient } from '@supabase/supabase-js';
 import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
-  private readonly client: SupabaseClient = createClient(
-    environment.supabaseUrl,
-    environment.supabaseAnonKey,
+  private readonly clientReady: Promise<SupabaseClient> = import('@supabase/supabase-js').then(
+    ({ createClient }) =>
+      createClient(environment.supabaseUrl, environment.supabaseAnonKey),
   );
 
   readonly session = signal<Session | null>(null);
@@ -17,26 +17,30 @@ export class AuthService {
   readonly isAdmin = computed(() => this.role() === 'admin');
 
   constructor() {
-    this.client.auth.getSession().then(({ data }) => {
-      this.session.set(data.session);
-      void this.refreshRole();
-    });
-    this.client.auth.onAuthStateChange((_event, session) => {
+    void this.initialize();
+  }
+
+  private async initialize(): Promise<void> {
+    const client = await this.clientReady;
+    const { data } = await client.auth.getSession();
+    this.session.set(data.session);
+    void this.refreshRole();
+    client.auth.onAuthStateChange((_event, session) => {
       this.session.set(session);
       void this.refreshRole();
     });
   }
 
   async signIn(email: string, password: string): Promise<AuthResponse> {
-    return this.client.auth.signInWithPassword({ email, password });
+    return (await this.clientReady).auth.signInWithPassword({ email, password });
   }
 
   async signUp(email: string, password: string): Promise<AuthResponse> {
-    return this.client.auth.signUp({ email, password });
+    return (await this.clientReady).auth.signUp({ email, password });
   }
 
   async signOut(): Promise<void> {
-    await this.client.auth.signOut();
+    await (await this.clientReady).auth.signOut();
     this.role.set(null);
   }
 
@@ -64,13 +68,14 @@ export class AuthService {
   async uploadPlantImage(file: File): Promise<string> {
     const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
     const path = `${crypto.randomUUID()}.${extension}`;
-    const { error } = await this.client.storage
+    const client = await this.clientReady;
+    const { error } = await client.storage
       .from('plant-images')
       .upload(path, file, { contentType: file.type, upsert: false });
     if (error) {
       throw error;
     }
-    return this.client.storage.from('plant-images').getPublicUrl(path).data.publicUrl;
+    return client.storage.from('plant-images').getPublicUrl(path).data.publicUrl;
   }
 
   accessToken(): string | null {
