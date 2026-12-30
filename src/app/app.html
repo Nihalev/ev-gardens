@@ -131,9 +131,9 @@
           <button type="button" class="btn btn-sm btn-outline-secondary" aria-label="Next month" (click)="changeCalendarMonth(1)">›</button>
         </div>
       </div>
-      <div class="calendar-grid" role="grid" aria-label="Monthly plant care schedule">
+      <div class="calendar-grid" aria-label="Monthly plant care schedule">
         @for (day of calendarDays(); track day.date) {
-          <div class="calendar-day" role="gridcell" [class.has-care]="day.plants.length > 0">
+          <div class="calendar-day" [class.has-care]="day.plants.length > 0">
             <strong>{{ day.day }}</strong>
             @for (plant of day.plants; track plant.id) {
               <button type="button" class="calendar-plant" (click)="openDetails(plant)">
