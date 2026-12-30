@@ -302,6 +302,16 @@
             </div>
 
             <div class="mb-3">
+              <label for="nextWateringDate" class="form-label">Next watering date</label>
+              <input
+                id="nextWateringDate"
+                type="date"
+                class="form-control"
+                formControlName="next_watering_date"
+              />
+            </div>
+
+            <div class="mb-3">
               <label for="plantImage" class="form-label">Plant Image</label>
               <input
                 id="plantImage"
@@ -387,6 +397,9 @@
               }
               @if (plant.watering_frequency) {
                 <div><dt>Watering</dt><dd>{{ plant.watering_frequency }}</dd></div>
+              }
+              @if (plant.next_watering_date) {
+                <div><dt>Next watering</dt><dd>{{ plant.next_watering_date }}</dd></div>
               }
             </dl>
           </div>

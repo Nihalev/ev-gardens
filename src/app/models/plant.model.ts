@@ -6,4 +6,5 @@ export interface Plant {
   light_requirement?: string;
   watering_frequency?: string;
   description?: string;
+  next_watering_date?: string | null;
 }

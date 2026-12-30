@@ -31,6 +31,18 @@ export class AuthService {
     await this.client.auth.signOut();
   }
 
+  async uploadPlantImage(file: File): Promise<string> {
+    const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    const path = `${crypto.randomUUID()}.${extension}`;
+    const { error } = await this.client.storage
+      .from('plant-images')
+      .upload(path, file, { contentType: file.type, upsert: false });
+    if (error) {
+      throw error;
+    }
+    return this.client.storage.from('plant-images').getPublicUrl(path).data.publicUrl;
+  }
+
   accessToken(): string | null {
     return this.session()?.access_token ?? null;
   }

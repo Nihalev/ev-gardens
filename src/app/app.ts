@@ -64,6 +64,7 @@ export class App implements OnInit {
   protected readonly plantPendingDelete = signal<Plant | null>(null);
   protected readonly selectedPlant = signal<Plant | null>(null);
   protected readonly selectedImageDataUrl = signal<string | null>(null);
+  private readonly selectedImageFile = signal<File | null>(null);
   protected readonly compressedImageKb = signal<number | null>(null);
   protected readonly formError = signal<string | null>(null);
   protected readonly loginOpen = signal(false);
@@ -78,6 +79,7 @@ export class App implements OnInit {
     light_requirement: [''],
     watering_frequency: [''],
     description: [''],
+    next_watering_date: [''],
   });
 
   protected readonly authForm = this.fb.group({
@@ -257,6 +259,7 @@ export class App implements OnInit {
     this.plantForm.controls.light_requirement.setValue(plant.light_requirement || '');
     this.plantForm.controls.watering_frequency.setValue(plant.watering_frequency || '');
     this.plantForm.controls.description.setValue(plant.description || '');
+    this.plantForm.controls.next_watering_date.setValue(plant.next_watering_date || '');
     this.modalOpen.set(true);
   }
 
@@ -385,12 +388,14 @@ export class App implements OnInit {
 
     if (!file) {
       this.selectedImageDataUrl.set(null);
+      this.selectedImageFile.set(null);
       return;
     }
 
     if (!file.type.startsWith('image/')) {
       this.formError.set('Please select a valid image file.');
       this.selectedImageDataUrl.set(null);
+      this.selectedImageFile.set(null);
       input.value = '';
       return;
     }
@@ -398,6 +403,7 @@ export class App implements OnInit {
     if (file.size > MAX_IMAGE_SIZE_BYTES) {
       this.formError.set('Image must be 5 MB or smaller.');
       this.selectedImageDataUrl.set(null);
+      this.selectedImageFile.set(null);
       input.value = '';
       return;
     }
@@ -406,16 +412,18 @@ export class App implements OnInit {
     try {
       const result = await compressImageFile(file);
       this.selectedImageDataUrl.set(result.dataUrl);
+      this.selectedImageFile.set(file);
       this.compressedImageKb.set(Math.max(1, Math.round(result.byteSize / 1024)));
     } catch {
       this.formError.set('Could not read the selected image file.');
       this.selectedImageDataUrl.set(null);
+      this.selectedImageFile.set(null);
     } finally {
       this.processingImage.set(false);
     }
   }
 
-  savePlant(): void {
+  async savePlant(): Promise<void> {
     if (this.processingImage()) {
       return;
     }
@@ -427,10 +435,24 @@ export class App implements OnInit {
     }
 
     const current = this.editingPlant();
-    const image = this.selectedImageDataUrl() ?? current?.product_image ?? null;
+    let image = this.selectedImageDataUrl() ?? current?.product_image ?? null;
     if (!image) {
       this.formError.set('Please select a plant image.');
       return;
+    }
+
+    this.saving.set(true);
+    this.formError.set(null);
+
+    const selectedFile = this.selectedImageFile();
+    if (selectedFile) {
+      try {
+        image = await this.authService.uploadPlantImage(selectedFile);
+      } catch {
+        this.formError.set('Could not upload the image. Please try again.');
+        this.saving.set(false);
+        return;
+      }
     }
 
     const payload: Omit<Plant, 'id'> = {
@@ -440,20 +462,19 @@ export class App implements OnInit {
       light_requirement: this.plantForm.controls.light_requirement.value.trim(),
       watering_frequency: this.plantForm.controls.watering_frequency.value.trim(),
       description: this.plantForm.controls.description.value.trim(),
+      next_watering_date: this.plantForm.controls.next_watering_date.value || null,
     };
-
-    this.saving.set(true);
-    this.formError.set(null);
 
     if (current?.id !== undefined) {
       const targetId = current.id;
-      const newImage = this.selectedImageDataUrl();
+      const newImage = selectedFile ? image : null;
         const changes: Partial<Omit<Plant, 'id'>> = {
           product_name: trimmedName,
           category: this.plantForm.controls.category.value,
           light_requirement: this.plantForm.controls.light_requirement.value.trim(),
           watering_frequency: this.plantForm.controls.watering_frequency.value.trim(),
           description: this.plantForm.controls.description.value.trim(),
+          next_watering_date: this.plantForm.controls.next_watering_date.value || null,
           ...(newImage ? { product_image: newImage } : {}),
         };
 
@@ -520,6 +541,7 @@ export class App implements OnInit {
   private resetModalState(): void {
     this.editingPlant.set(null);
     this.selectedImageDataUrl.set(null);
+    this.selectedImageFile.set(null);
     this.compressedImageKb.set(null);
     this.processingImage.set(false);
     this.formError.set(null);
@@ -529,6 +551,7 @@ export class App implements OnInit {
       light_requirement: '',
       watering_frequency: '',
       description: '',
+      next_watering_date: '',
     });
   }
 

@@ -158,6 +158,7 @@ describe('App', () => {
       light_requirement: '',
       watering_frequency: '',
       description: '',
+      next_watering_date: null,
     });
     patchReq.flush({
       status: 'success',
