@@ -9,11 +9,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Header } from './header/header';
 import { Plant } from './models/plant.model';
 import { PlantCard } from './plant-card/plant-card';
-import { PlantService } from './services/plant.service';
+import { AuditLog, PlantService } from './services/plant.service';
 import { AuthService } from './services/auth.service';
 import { compressImageFile } from './utils/image-compression';
 
@@ -30,7 +31,7 @@ export interface ToastMessage {
 
 @Component({
   selector: 'app-root',
-  imports: [ReactiveFormsModule, Header, PlantCard],
+  imports: [ReactiveFormsModule, Header, PlantCard, DatePipe],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -74,6 +75,8 @@ export class App implements OnInit {
   protected readonly authMessage = signal<string | null>(null);
   protected readonly adminPanelOpen = signal(false);
   protected readonly csvBusy = signal(false);
+  protected readonly auditLogs = signal<AuditLog[]>([]);
+  protected readonly auditLoading = signal(false);
 
   protected readonly plantForm = this.fb.group({
     product_name: ['', [Validators.required]],
@@ -353,6 +356,23 @@ export class App implements OnInit {
 
   toggleAdminPanel(): void {
     this.adminPanelOpen.update((open) => !open);
+    if (this.adminPanelOpen()) {
+      this.loadAuditLogs();
+    }
+  }
+
+  loadAuditLogs(): void {
+    this.auditLoading.set(true);
+    this.plantService.getAuditLogs().subscribe({
+      next: (logs) => {
+        this.auditLogs.set(logs);
+        this.auditLoading.set(false);
+      },
+      error: () => {
+        this.auditLoading.set(false);
+        this.showToast('Could not load audit logs.', 'danger');
+      },
+    });
   }
 
   exportCsv(): void {

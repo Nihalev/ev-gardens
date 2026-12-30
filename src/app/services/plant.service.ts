@@ -13,6 +13,15 @@ interface ApiEnvelope<T> {
 
 type PlantApiResponse = Plant | ApiEnvelope<Plant>;
 type PlantsApiResponse = Plant[] | ApiEnvelope<Plant[]>;
+export interface AuditLog {
+  id: number;
+  actor_email: string;
+  action: string;
+  entity_type: string;
+  entity_id: number | null;
+  metadata: Record<string, string>;
+  created_at: string;
+}
 
 function unwrapPlants(response: PlantsApiResponse): Plant[] {
   if (Array.isArray(response)) {
@@ -59,6 +68,12 @@ export class PlantService {
 
   deletePlant(id: number): Observable<void> {
     return this.http.delete<void>(this.itemUrl(id), { headers: this.authHeaders() });
+  }
+
+  getAuditLogs(): Observable<AuditLog[]> {
+    return this.http
+      .get<ApiEnvelope<AuditLog[]>>(environment.auditUrl, { headers: this.authHeaders() })
+      .pipe(map((response) => response.data));
   }
 
   private authHeaders(): HttpHeaders {
