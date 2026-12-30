@@ -30,6 +30,16 @@ export interface ToastMessage {
   kind: 'success' | 'danger';
 }
 
+interface OfflineConflict {
+  mutationId: string;
+  plantId?: number;
+  plantName: string;
+  method: OfflineMutation['method'];
+  localPayload?: OfflineMutation['payload'];
+  serverPlant?: Plant;
+  message: string;
+}
+
 interface OfflineMutation {
   id: string;
   method: 'create' | 'update' | 'delete';
@@ -102,7 +112,7 @@ export class App implements OnInit {
   private readonly healthPhotoFile = signal<File | null>(null);
   protected readonly healthPhotoBusy = signal(false);
   protected readonly pendingSyncCount = signal(0);
-  protected readonly syncConflicts = signal<string[]>([]);
+  protected readonly syncConflicts = signal<OfflineConflict[]>([]);
   protected readonly notificationsEnabled = signal(false);
   protected readonly offline = signal(false);
   protected readonly calendarMonth = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -290,7 +300,7 @@ export class App implements OnInit {
     if (mutations.length === 0) return;
 
     const remaining: OfflineMutation[] = [];
-    const conflicts: string[] = [];
+    const conflicts: OfflineConflict[] = [];
 
     for (const mutation of mutations) {
       try {
@@ -303,13 +313,28 @@ export class App implements OnInit {
             const current = await firstValueFrom(this.plantService.getPlants());
             const serverPlant = current.find((plant) => plant.id === mutation.plantId);
             if (!serverPlant) {
-              conflicts.push(`Plant ${mutation.plantId} was deleted on the server.`);
+              conflicts.push({
+                mutationId: mutation.id,
+                plantId: mutation.plantId,
+                plantName: `Plant ${mutation.plantId}`,
+                method: mutation.method,
+                localPayload: mutation.payload,
+                message: 'This plant was deleted on the server.',
+              });
               remaining.push(mutation);
               continue;
             }
             const serverSnapshot = JSON.stringify(serverPlant);
             if (mutation.basedOn !== serverSnapshot) {
-              conflicts.push(`"${serverPlant.product_name}" changed on the server. Resolve before retrying.`);
+              conflicts.push({
+                mutationId: mutation.id,
+                plantId: mutation.plantId,
+                plantName: serverPlant.product_name,
+                method: mutation.method,
+                localPayload: mutation.payload,
+                serverPlant,
+                message: 'The server copy changed after this edit was queued.',
+              });
               remaining.push(mutation);
               continue;
             }
@@ -328,6 +353,46 @@ export class App implements OnInit {
       this.loadPlants();
     } else if (remaining.length > 0) {
       this.showToast(`${remaining.length} change(s) remain queued.`, 'danger');
+    }
+  }
+
+  keepServerConflict(conflict: OfflineConflict): void {
+    const mutations = this.getOfflineMutations().filter((mutation) => mutation.id !== conflict.mutationId);
+    this.saveOfflineMutations(mutations);
+    this.syncConflicts.update((conflicts) => conflicts.filter((item) => item.mutationId !== conflict.mutationId));
+    this.loadPlants();
+    this.showToast('Kept the server version.', 'success');
+  }
+
+  keepLocalConflict(conflict: OfflineConflict): void {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      this.showToast('Reconnect before applying the local version.', 'danger');
+      return;
+    }
+
+    const mutations = this.getOfflineMutations().filter((mutation) => mutation.id !== conflict.mutationId);
+    this.saveOfflineMutations(mutations);
+
+    if (conflict.method === 'update' && conflict.plantId !== undefined && conflict.localPayload) {
+      this.plantService.updatePlant(conflict.plantId, conflict.localPayload as Partial<Omit<Plant, 'id'>>).subscribe({
+        next: () => {
+          this.syncConflicts.update((conflicts) => conflicts.filter((item) => item.mutationId !== conflict.mutationId));
+          this.loadPlants();
+          this.showToast('Applied the local version.', 'success');
+        },
+        error: () => this.showToast('Could not apply the local version.', 'danger'),
+      });
+    } else if (conflict.method === 'delete' && conflict.plantId !== undefined) {
+      this.plantService.deletePlant(conflict.plantId).subscribe({
+        next: () => {
+          this.syncConflicts.update((conflicts) => conflicts.filter((item) => item.mutationId !== conflict.mutationId));
+          this.loadPlants();
+          this.showToast('Applied the local deletion.', 'success');
+        },
+        error: () => this.showToast('Could not apply the local deletion.', 'danger'),
+      });
+    } else {
+      this.syncConflicts.update((conflicts) => conflicts.filter((item) => item.mutationId !== conflict.mutationId));
     }
   }
 
