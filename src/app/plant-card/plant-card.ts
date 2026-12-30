@@ -16,6 +16,13 @@ export class PlantCard {
   readonly view = output<Plant>();
   readonly toggleFavorite = output<Plant>();
 
+  thumbnailUrl(url: string | null | undefined): string | null {
+    if (!url) return null;
+    return url.includes('/storage/v1/object/public/')
+      ? url.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/') + '?width=640&quality=75'
+      : url;
+  }
+
   onDeleteClicked(): void {
     const plant = this.plant();
     if (plant.id !== undefined) {

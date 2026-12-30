@@ -166,6 +166,7 @@ describe('App', () => {
       tags: [],
       inventory_status: 'owned',
       health_notes: '',
+      collection: '',
     });
     patchReq.flush({
       status: 'success',

@@ -78,6 +78,7 @@ export class App implements OnInit {
   protected readonly auditLogs = signal<AuditLog[]>([]);
   protected readonly auditLoading = signal(false);
   protected readonly inventoryFilter = signal('all');
+  protected readonly collectionFilter = signal('all');
   protected readonly careStats = signal<CareStats | null>(null);
   protected readonly healthEntries = signal<HealthEntry[]>([]);
   protected readonly healthNote = signal('');
@@ -96,6 +97,7 @@ export class App implements OnInit {
     tags: [''],
     inventory_status: ['owned'],
     health_notes: [''],
+    collection: [''],
   });
 
   protected readonly authForm = this.fb.group({
@@ -116,6 +118,10 @@ export class App implements OnInit {
     'all',
     ...new Set(this.plants().map((plant) => plant.category || 'Other')),
   ]);
+  protected readonly availableCollections = computed(() => [
+    'all',
+    ...new Set(this.plants().map((plant) => plant.collection || 'Unsorted')),
+  ]);
 
   protected readonly filteredPlants = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
@@ -134,9 +140,12 @@ export class App implements OnInit {
     const inventory = this.inventoryFilter() === 'all'
       ? categoryFiltered
       : categoryFiltered.filter((plant) => (plant.inventory_status || 'owned') === this.inventoryFilter());
+    const collection = this.collectionFilter() === 'all'
+      ? inventory
+      : inventory.filter((plant) => (plant.collection || 'Unsorted') === this.collectionFilter());
     const favoritesFiltered = this.favoritesOnly()
-      ? inventory.filter((plant) => plant.id !== undefined && this.isFavorite(plant.id))
-      : inventory;
+      ? collection.filter((plant) => plant.id !== undefined && this.isFavorite(plant.id))
+      : collection;
 
     switch (this.sortBy()) {
       case 'oldest':
@@ -244,6 +253,10 @@ export class App implements OnInit {
     this.inventoryFilter.set(value || 'all');
   }
 
+  onCollectionChange(value: string): void {
+    this.collectionFilter.set(value || 'all');
+  }
+
   requestHealthEntry(plant: Plant): void {
     if (!plant.id || !this.requireAdmin()) return;
     this.selectedPlant.set(plant);
@@ -337,6 +350,7 @@ export class App implements OnInit {
       this.plantForm.controls.tags.setValue((plant.tags || []).join(', '));
       this.plantForm.controls.inventory_status.setValue(plant.inventory_status || 'owned');
       this.plantForm.controls.health_notes.setValue(plant.health_notes || '');
+      this.plantForm.controls.collection.setValue(plant.collection || '');
     this.modalOpen.set(true);
   }
 
@@ -461,6 +475,7 @@ export class App implements OnInit {
       'tags',
       'inventory_status',
       'health_notes',
+      'collection',
       'product_image',
     ];
     const rows = this.plants().map((plant) =>
@@ -504,7 +519,8 @@ export class App implements OnInit {
           next_fertilizing_date: row['next_fertilizing_date']?.trim() || null,
           tags: (row['tags'] || '').split('|').map((tag) => tag.trim()).filter(Boolean),
           inventory_status: (row['inventory_status']?.trim() || 'owned') as Plant['inventory_status'],
-          health_notes: row['health_notes']?.trim() || '',
+      health_notes: row['health_notes']?.trim() || '',
+          collection: row['collection']?.trim() || '',
         };
         const existingId = Number(row['id']);
         const saved = existingId
@@ -640,6 +656,7 @@ export class App implements OnInit {
       tags: this.plantForm.controls.tags.value.split(',').map((tag) => tag.trim()).filter(Boolean),
       inventory_status: this.plantForm.controls.inventory_status.value as Plant['inventory_status'],
       health_notes: this.plantForm.controls.health_notes.value.trim(),
+      collection: this.plantForm.controls.collection.value.trim(),
     };
 
     if (current?.id !== undefined) {
@@ -657,6 +674,7 @@ export class App implements OnInit {
            tags: this.plantForm.controls.tags.value.split(',').map((tag) => tag.trim()).filter(Boolean),
            inventory_status: this.plantForm.controls.inventory_status.value as Plant['inventory_status'],
            health_notes: this.plantForm.controls.health_notes.value.trim(),
+           collection: this.plantForm.controls.collection.value.trim(),
           ...(newImage ? { product_image: newImage } : {}),
         };
 

@@ -54,6 +54,17 @@
           }
         </select>
         <select
+          class="form-select collection-select"
+          aria-label="Filter by collection"
+          [value]="collectionFilter()"
+          (change)="onCollectionChange(collectionSelect.value)"
+          #collectionSelect
+        >
+          @for (collection of availableCollections(); track collection) {
+            <option [value]="collection">{{ collection === 'all' ? 'All collections' : collection }}</option>
+          }
+        </select>
+        <select
           class="form-select inventory-select"
           aria-label="Filter by inventory status"
           [value]="inventoryFilter()"
@@ -380,6 +391,10 @@
                   formControlName="watering_frequency"
                 />
               </div>
+            </div>
+            <div class="mb-3">
+              <label for="plantCollection" class="form-label">Personal collection</label>
+              <input id="plantCollection" type="text" class="form-control" placeholder="Living room, wishlist..." formControlName="collection" />
             </div>
 
             <div class="mb-3">

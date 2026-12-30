@@ -12,4 +12,5 @@ export interface Plant {
   tags?: string[];
   inventory_status?: 'owned' | 'wishlist' | 'available' | 'archived';
   health_notes?: string;
+  collection?: string;
 }

@@ -2,7 +2,7 @@
   <div class="image-frame">
     @if (plant().product_image; as imageSrc) {
       <img
-        [src]="imageSrc"
+        [src]="thumbnailUrl(imageSrc)"
         [alt]="plant().product_name"
         class="product-image"
         loading="lazy"
