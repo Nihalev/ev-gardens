@@ -267,37 +267,6 @@
               />
             </div>
 
-            <div class="row g-3 mb-3">
-              <div class="col-md-6">
-                <label for="lastWateredDate" class="form-label">Last watered</label>
-                <input id="lastWateredDate" type="date" class="form-control" formControlName="last_watered_date" />
-              </div>
-              <div class="col-md-6">
-                <label for="nextFertilizingDate" class="form-label">Next fertilizing</label>
-                <input id="nextFertilizingDate" type="date" class="form-control" formControlName="next_fertilizing_date" />
-              </div>
-            </div>
-
-            <div class="row g-3 mb-3">
-              <div class="col-md-6">
-                <label for="plantTags" class="form-label">Tags</label>
-                <input id="plantTags" type="text" class="form-control" placeholder="pet-safe, office" formControlName="tags" />
-              </div>
-              <div class="col-md-6">
-                <label for="inventoryStatus" class="form-label">Inventory status</label>
-                <select id="inventoryStatus" class="form-select" formControlName="inventory_status">
-                  <option value="owned">Owned</option>
-                  <option value="wishlist">Wishlist</option>
-                  <option value="available">Available</option>
-                  <option value="archived">Archived</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="mb-3">
-              <label for="healthNotes" class="form-label">Current health notes</label>
-              <textarea id="healthNotes" class="form-control" rows="2" placeholder="Current condition or concerns" formControlName="health_notes"></textarea>
-            </div>
             <div class="mb-3">
               <label for="authPassword" class="form-label">Password</label>
               <input
@@ -432,6 +401,38 @@
                 class="form-control"
                 formControlName="next_watering_date"
               />
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="lastWateredDate" class="form-label">Last watered</label>
+                <input id="lastWateredDate" type="date" class="form-control" formControlName="last_watered_date" />
+              </div>
+              <div class="col-md-6">
+                <label for="nextFertilizingDate" class="form-label">Next fertilizing</label>
+                <input id="nextFertilizingDate" type="date" class="form-control" formControlName="next_fertilizing_date" />
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="plantTags" class="form-label">Tags</label>
+                <input id="plantTags" type="text" class="form-control" placeholder="pet-safe, office" formControlName="tags" />
+              </div>
+              <div class="col-md-6">
+                <label for="inventoryStatus" class="form-label">Inventory status</label>
+                <select id="inventoryStatus" class="form-select" formControlName="inventory_status">
+                  <option value="owned">Owned</option>
+                  <option value="wishlist">Wishlist</option>
+                  <option value="available">Available</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="healthNotes" class="form-label">Current health notes</label>
+              <textarea id="healthNotes" class="form-control" rows="2" placeholder="Current condition or concerns" formControlName="health_notes"></textarea>
             </div>
 
             <div class="mb-3">
