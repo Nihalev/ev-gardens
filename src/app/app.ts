@@ -14,6 +14,7 @@ import { Header } from './header/header';
 import { Plant } from './models/plant.model';
 import { PlantCard } from './plant-card/plant-card';
 import { PlantService } from './services/plant.service';
+import { AuthService } from './services/auth.service';
 import { compressImageFile } from './utils/image-compression';
 
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -36,6 +37,7 @@ export interface ToastMessage {
 export class App implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly plantService = inject(PlantService);
+  protected readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly plantNameInput = viewChild<ElementRef<HTMLInputElement>>('plantNameInput');
 
@@ -64,6 +66,11 @@ export class App implements OnInit {
   protected readonly selectedImageDataUrl = signal<string | null>(null);
   protected readonly compressedImageKb = signal<number | null>(null);
   protected readonly formError = signal<string | null>(null);
+  protected readonly loginOpen = signal(false);
+  protected readonly authMode = signal<'sign-in' | 'sign-up'>('sign-in');
+  protected readonly authBusy = signal(false);
+  protected readonly authError = signal<string | null>(null);
+  protected readonly authMessage = signal<string | null>(null);
 
   protected readonly plantForm = this.fb.group({
     product_name: ['', [Validators.required]],
@@ -71,6 +78,11 @@ export class App implements OnInit {
     light_requirement: [''],
     watering_frequency: [''],
     description: [''],
+  });
+
+  protected readonly authForm = this.fb.group({
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(6)]],
   });
 
   protected readonly categoryOptions = [
@@ -225,12 +237,18 @@ export class App implements OnInit {
   }
 
   openAddModal(): void {
+    if (!this.requireAuthentication()) {
+      return;
+    }
     this.captureFocus();
     this.resetModalState();
     this.modalOpen.set(true);
   }
 
   openEditModal(plant: Plant): void {
+    if (!this.requireAuthentication()) {
+      return;
+    }
     this.captureFocus();
     this.resetModalState();
     this.editingPlant.set(plant);
@@ -258,6 +276,9 @@ export class App implements OnInit {
   }
 
   requestDelete(plant: Plant): void {
+    if (!this.requireAuthentication()) {
+      return;
+    }
     if (plant.id === undefined) {
       return;
     }
@@ -269,6 +290,60 @@ export class App implements OnInit {
       return;
     }
     this.plantPendingDelete.set(null);
+  }
+
+  openLogin(): void {
+    this.authError.set(null);
+    this.authMessage.set(null);
+    this.authForm.reset({ email: '', password: '' });
+    this.loginOpen.set(true);
+  }
+
+  closeLogin(): void {
+    if (!this.authBusy()) {
+      this.loginOpen.set(false);
+    }
+  }
+
+  toggleAuthMode(): void {
+    this.authMode.update((mode) => (mode === 'sign-in' ? 'sign-up' : 'sign-in'));
+    this.authError.set(null);
+    this.authMessage.set(null);
+  }
+
+  async submitAuth(): Promise<void> {
+    if (this.authForm.invalid) {
+      this.authForm.markAllAsTouched();
+      return;
+    }
+
+    this.authBusy.set(true);
+    this.authError.set(null);
+    this.authMessage.set(null);
+    const { email, password } = this.authForm.getRawValue();
+    const result =
+      this.authMode() === 'sign-in'
+        ? await this.authService.signIn(email, password)
+        : await this.authService.signUp(email, password);
+    this.authBusy.set(false);
+
+    if (result.error) {
+      this.authError.set(result.error.message);
+      return;
+    }
+
+    if (this.authMode() === 'sign-up' && !result.data.session) {
+      this.authMessage.set('Account created. Check your email to confirm it, then sign in.');
+      return;
+    }
+
+    this.loginOpen.set(false);
+    this.showToast('Signed in successfully.', 'success');
+  }
+
+  async signOut(): Promise<void> {
+    await this.authService.signOut();
+    this.showToast('Signed out.', 'success');
   }
 
   onDeleteBackdropClick(event: MouseEvent): void {
@@ -432,6 +507,14 @@ export class App implements OnInit {
       this.toast.set(null);
       this.toastTimerId = null;
     }, TOAST_DURATION_MS);
+  }
+
+  private requireAuthentication(): boolean {
+    if (this.authService.isAuthenticated()) {
+      return true;
+    }
+    this.openLogin();
+    return false;
   }
 
   private resetModalState(): void {

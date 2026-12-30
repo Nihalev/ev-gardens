@@ -1,8 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { HttpHeaders } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Plant } from '../models/plant.model';
+import { AuthService } from './auth.service';
 
 interface ApiEnvelope<T> {
   status: string;
@@ -31,6 +33,7 @@ function unwrapPlant(response: PlantApiResponse): Plant {
 })
 export class PlantService {
   private readonly http = inject(HttpClient);
+  private readonly authService = inject(AuthService);
   private readonly baseUrl = environment.apiUrl;
 
   private itemUrl(id: number): string {
@@ -43,14 +46,23 @@ export class PlantService {
   }
 
   addPlant(plant: Omit<Plant, 'id'>): Observable<Plant> {
-    return this.http.post<PlantApiResponse>(this.baseUrl, plant).pipe(map(unwrapPlant));
+    return this.http
+      .post<PlantApiResponse>(this.baseUrl, plant, { headers: this.authHeaders() })
+      .pipe(map(unwrapPlant));
   }
 
   updatePlant(id: number, changes: Partial<Omit<Plant, 'id'>>): Observable<Plant> {
-    return this.http.patch<PlantApiResponse>(this.itemUrl(id), changes).pipe(map(unwrapPlant));
+    return this.http
+      .patch<PlantApiResponse>(this.itemUrl(id), changes, { headers: this.authHeaders() })
+      .pipe(map(unwrapPlant));
   }
 
   deletePlant(id: number): Observable<void> {
-    return this.http.delete<void>(this.itemUrl(id));
+    return this.http.delete<void>(this.itemUrl(id), { headers: this.authHeaders() });
+  }
+
+  private authHeaders(): HttpHeaders {
+    const token = this.authService.accessToken();
+    return token ? new HttpHeaders({ Authorization: `Bearer ${token}` }) : new HttpHeaders();
   }
 }

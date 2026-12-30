@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../environments/environment';
 import { App } from './app';
 import { Plant } from './models/plant.model';
+import { AuthService } from './services/auth.service';
 
 describe('App', () => {
   let httpMock: HttpTestingController;
@@ -18,6 +19,10 @@ describe('App', () => {
     Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.name')).map(
       (n) => n.textContent?.trim() ?? '',
     );
+
+  const authenticate = (): void => {
+    TestBed.inject(AuthService).session.set({ access_token: 'test-token' } as never);
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -38,6 +43,7 @@ describe('App', () => {
 
     httpMock.expectOne(environment.apiUrl).flush(samplePlants);
     await fixture.whenStable();
+    authenticate();
 
     expect(getRenderedNames(fixture)).toEqual(['Tulip', 'Aloe', 'Rose']);
   });
@@ -49,13 +55,16 @@ describe('App', () => {
 
     httpMock.expectOne(environment.apiUrl).flush(samplePlants);
     await fixture.whenStable();
+    authenticate();
 
     app.onSortChange('oldest');
     await fixture.whenStable();
+    authenticate();
     expect(getRenderedNames(fixture)).toEqual(['Rose', 'Aloe', 'Tulip']);
 
     app.onSortChange('name-asc');
     await fixture.whenStable();
+    authenticate();
     expect(getRenderedNames(fixture)).toEqual(['Aloe', 'Rose', 'Tulip']);
 
     app.onSortChange('name-desc');
@@ -70,6 +79,7 @@ describe('App', () => {
 
     httpMock.expectOne(environment.apiUrl).flush(samplePlants);
     await fixture.whenStable();
+    authenticate();
 
     app.onSearch('tul');
     await fixture.whenStable();
@@ -108,6 +118,7 @@ describe('App', () => {
 
     httpMock.expectOne(environment.apiUrl).flush(samplePlants);
     await fixture.whenStable();
+    authenticate();
 
     app.openEditModal(samplePlants[0]);
     await fixture.whenStable();
@@ -127,6 +138,7 @@ describe('App', () => {
 
     httpMock.expectOne(environment.apiUrl).flush(samplePlants);
     await fixture.whenStable();
+    authenticate();
 
     app.openEditModal(samplePlants[0]);
     await fixture.whenStable();

@@ -23,6 +23,11 @@
     <div class="toolbar">
       <div class="d-flex align-items-center gap-2">
         <button type="button" class="btn btn-success" (click)="openAddModal()">Add Plant</button>
+        @if (authService.isAuthenticated()) {
+          <button type="button" class="btn btn-outline-secondary" (click)="signOut()">Sign out</button>
+        } @else {
+          <button type="button" class="btn btn-outline-success" (click)="openLogin()">Sign in</button>
+        }
         @if (!loading() && plants().length > 0) {
           <span class="text-secondary small">
             {{ filteredPlants().length }} of {{ plants().length }}
@@ -131,6 +136,75 @@
     </section>
   </main>
 </div>
+
+@if (loginOpen()) {
+  <div class="modal-backdrop fade show"></div>
+  <div
+    class="modal fade show d-block"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="loginModalTitle"
+    (click)="closeLogin()"
+    (keydown.escape)="closeLogin()"
+  >
+    <div class="modal-dialog modal-dialog-centered modal-sm" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="loginModalTitle">
+            {{ authMode() === 'sign-in' ? 'Sign in to manage plants' : 'Create an account' }}
+          </h2>
+          <button type="button" class="btn-close" aria-label="Close" (click)="closeLogin()"></button>
+        </div>
+        <form [formGroup]="authForm" (ngSubmit)="submitAuth()">
+          <div class="modal-body">
+            @if (authError(); as error) {
+              <div class="alert alert-danger py-2" role="alert">{{ error }}</div>
+            }
+            @if (authMessage(); as message) {
+              <div class="alert alert-success py-2" role="status">{{ message }}</div>
+            }
+            <div class="mb-3">
+              <label for="authEmail" class="form-label">Email</label>
+              <input
+                id="authEmail"
+                type="email"
+                class="form-control"
+                autocomplete="email"
+                formControlName="email"
+                required
+              />
+            </div>
+            <div class="mb-3">
+              <label for="authPassword" class="form-label">Password</label>
+              <input
+                id="authPassword"
+                type="password"
+                class="form-control"
+                autocomplete="current-password"
+                formControlName="password"
+                required
+              />
+              <div class="form-text">Use at least 6 characters.</div>
+            </div>
+          </div>
+          <div class="modal-footer justify-content-between">
+            <button type="button" class="btn btn-link px-0" (click)="toggleAuthMode()">
+              {{
+                authMode() === 'sign-in'
+                  ? 'Need an account? Sign up'
+                  : 'Already have an account? Sign in'
+              }}
+            </button>
+            <button type="submit" class="btn btn-success" [disabled]="authBusy()">
+              {{ authBusy() ? 'Please wait...' : authMode() === 'sign-in' ? 'Sign in' : 'Sign up' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}
 
 @if (modalOpen()) {
   <div class="modal-backdrop fade show"></div>
