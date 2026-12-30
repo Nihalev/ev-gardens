@@ -563,11 +563,18 @@
                     <article class="small border-bottom pb-2 mb-2">
                       <time class="text-secondary">{{ entry.created_at | date: 'mediumDate' }}</time>
                       <p class="mb-0">{{ entry.notes }}</p>
+                      @if (entry.photo_url) {
+                        <img [src]="entry.photo_url" alt="Progress photo" class="img-fluid rounded mt-2" loading="lazy" />
+                      }
                     </article>
                   }
                   <label for="healthNote" class="form-label small">Add a progress note</label>
                   <textarea id="healthNote" class="form-control form-control-sm mb-2" rows="2" [value]="healthNote()" (input)="healthNote.set(healthInput.value)" #healthInput></textarea>
-                  <button type="button" class="btn btn-sm btn-success" [disabled]="!healthNote().trim()" (click)="addHealthEntry()">Save note</button>
+                  <label for="healthPhoto" class="form-label small">Progress photo (optional)</label>
+                  <input id="healthPhoto" type="file" accept="image/*" class="form-control form-control-sm mb-2" (change)="onHealthPhotoSelected($event)" />
+                  <button type="button" class="btn btn-sm btn-success" [disabled]="!healthNote().trim() || healthPhotoBusy()" (click)="addHealthEntry()">
+                    {{ healthPhotoBusy() ? 'Saving...' : 'Save note' }}
+                  </button>
                 }
               </section>
             }

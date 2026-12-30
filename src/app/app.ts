@@ -83,6 +83,8 @@ export class App implements OnInit {
   protected readonly healthEntries = signal<HealthEntry[]>([]);
   protected readonly healthNote = signal('');
   protected readonly healthLoading = signal(false);
+  private readonly healthPhotoFile = signal<File | null>(null);
+  protected readonly healthPhotoBusy = signal(false);
   protected readonly notificationsEnabled = signal(false);
 
   protected readonly plantForm = this.fb.group({
@@ -272,14 +274,33 @@ export class App implements OnInit {
     const plant = this.selectedPlant();
     const note = this.healthNote().trim();
     if (!plant?.id || !note) return;
-    this.plantService.addHealthEntry(plant.id, note).subscribe({
-      next: (entry) => {
-        this.healthEntries.update((entries) => [entry, ...entries]);
-        this.healthNote.set('');
-        this.showToast('Health note saved.', 'success');
-      },
-      error: () => this.showToast('Could not save the health note.', 'danger'),
+    this.healthPhotoBusy.set(true);
+    const upload = this.healthPhotoFile()
+      ? this.authService.uploadPlantImage(this.healthPhotoFile()!)
+      : Promise.resolve('');
+    upload.then((photoUrl) => {
+      this.plantService.addHealthEntry(plant.id!, note, photoUrl).subscribe({
+        next: (entry) => {
+          this.healthEntries.update((entries) => [entry, ...entries]);
+          this.healthNote.set('');
+          this.healthPhotoFile.set(null);
+          this.healthPhotoBusy.set(false);
+          this.showToast('Health note saved.', 'success');
+        },
+        error: () => {
+          this.healthPhotoBusy.set(false);
+          this.showToast('Could not save the health note.', 'danger');
+        },
+      });
+    }).catch(() => {
+      this.healthPhotoBusy.set(false);
+      this.showToast('Could not upload the progress photo.', 'danger');
     });
+  }
+
+  onHealthPhotoSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.healthPhotoFile.set(input.files?.[0] ?? null);
   }
 
   toggleFavoritesOnly(): void {
