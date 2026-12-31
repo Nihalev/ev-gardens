@@ -6,9 +6,7 @@ body {
     system-ui,
     -apple-system,
     sans-serif;
-  background:
-    radial-gradient(circle at 82% 8%, rgba(194, 175, 132, 0.18), transparent 28rem),
-    linear-gradient(180deg, #fdfbf6 0%, #f4f1e8 100%);
+  background: #fbfaf6;
   color: #203328;
 }
 
@@ -66,6 +64,18 @@ body.dark-mode .calendar-plant {
 body.dark-mode .admin-panel {
   background: linear-gradient(135deg, #203128, #1a261f);
   border-color: #405247;
+}
+
+body.dark-mode .filter-sidebar {
+  background: transparent;
+}
+
+body.dark-mode .marketplace-hero {
+  color: #e8f0ea;
+}
+
+body.dark-mode .catalog-heading h2 {
+  color: #e8f0ea;
 }
 
 .btn,

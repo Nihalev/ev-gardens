@@ -680,6 +680,16 @@ export class App implements OnInit {
     this.priceMax.set(value && Number.isFinite(parsed) ? parsed : null);
   }
 
+  resetCatalogFilters(): void {
+    this.categoryFilter.set('all');
+    this.collectionFilter.set('all');
+    this.inventoryFilter.set('all');
+    this.availabilityFilter.set('all');
+    this.priceMin.set(null);
+    this.priceMax.set(null);
+    this.favoritesOnly.set(false);
+  }
+
   onCollectionChange(value: string): void {
     this.collectionFilter.set(value || 'all');
   }

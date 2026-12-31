@@ -11,6 +11,7 @@ import { Plant } from '../models/plant.model';
 export class PlantCard {
   readonly plant = input.required<Plant>();
   readonly favorite = input(false);
+  readonly canManage = input(false);
   readonly remove = output<Plant>();
   readonly edit = output<Plant>();
   readonly view = output<Plant>();

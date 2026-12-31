@@ -1,4 +1,4 @@
-<div class="container-fluid g-0">
+<div class="container-fluid g-0" id="top">
   <app-header />
 
   @if (toast(); as currentToast) {
@@ -27,16 +27,12 @@
         <p>Discover expressive plants, thoughtful care, and collections made for every room.</p>
       </div>
       <div class="marketplace-hero-art" aria-hidden="true">
-        <span>🌿</span>
+        @if (plants()[0]?.product_image; as heroImage) {
+          <img [src]="heroImage" alt="" />
+        }
       </div>
     </section>
 
-    <section class="collection-strip" aria-label="Featured collections">
-      <button type="button" class="collection-chip" (click)="onCategoryChange('Indoor tropical')"><span>01</span> Jungle rooms</button>
-      <button type="button" class="collection-chip" (click)="onCategoryChange('Succulent')"><span>02</span> Sun lovers</button>
-      <button type="button" class="collection-chip" (click)="onCategoryChange('Flowering')"><span>03</span> Blooms</button>
-      <button type="button" class="collection-chip" (click)="onCategoryChange('all')"><span>04</span> Explore all</button>
-    </section>
     @if (offline() || pendingSyncCount() > 0 || syncConflicts().length > 0) {
       <div class="alert alert-warning mx-3 mt-3" role="status">
         @if (offline()) { <span>You are offline. Showing the latest saved catalog. </span> }
@@ -74,55 +70,6 @@
       </div>
 
       <div class="toolbar-controls">
-        <select
-          class="form-select category-select"
-          aria-label="Filter by category"
-          [value]="categoryFilter()"
-          (change)="onCategoryChange(categorySelect.value)"
-          #categorySelect
-        >
-          <option value="all">All categories</option>
-          @for (category of availableCategories().slice(1); track category) {
-            <option [value]="category">{{ category }}</option>
-          }
-        </select>
-        <select
-          class="form-select collection-select"
-          aria-label="Filter by collection"
-          [value]="collectionFilter()"
-          (change)="onCollectionChange(collectionSelect.value)"
-          #collectionSelect
-        >
-          @for (collection of availableCollections(); track collection) {
-            <option [value]="collection">{{ collection === 'all' ? 'All collections' : collection }}</option>
-          }
-        </select>
-        <select
-          class="form-select inventory-select"
-          aria-label="Filter by inventory status"
-          [value]="inventoryFilter()"
-          (change)="onInventoryChange(inventorySelect.value)"
-          #inventorySelect
-        >
-          <option value="all">All plants</option>
-          <option value="owned">Owned</option>
-          <option value="wishlist">Wishlist</option>
-          <option value="available">Available</option>
-          <option value="archived">Archived</option>
-        </select>
-        <select
-          class="form-select availability-select"
-          aria-label="Filter by availability"
-          [value]="availabilityFilter()"
-          (change)="onAvailabilityChange(availabilitySelect.value)"
-          #availabilitySelect
-        >
-          <option value="all">Any availability</option>
-          <option value="in-stock">In stock</option>
-          <option value="out-of-stock">Sold out</option>
-        </select>
-        <input type="number" min="0" class="form-control price-filter" placeholder="Min ₹" aria-label="Minimum price in rupees" (input)="onPriceMinChange(priceMinInput.value)" #priceMinInput />
-        <input type="number" min="0" class="form-control price-filter" placeholder="Max ₹" aria-label="Maximum price in rupees" (input)="onPriceMaxChange(priceMaxInput.value)" #priceMaxInput />
         <input
           type="search"
           class="form-control search-input"
@@ -144,27 +91,6 @@
           <option value="fr">Français</option>
           <option value="es">Español</option>
         </select>
-        <select
-          class="form-select sort-select"
-          aria-label="Sort plants"
-          [value]="sortBy()"
-          (change)="onSortChange(sortSelect.value)"
-          #sortSelect
-        >
-          <option value="newest">Newest first</option>
-          <option value="oldest">Oldest first</option>
-          <option value="name-asc">Name (A–Z)</option>
-          <option value="name-desc">Name (Z–A)</option>
-        </select>
-        <button
-          type="button"
-          class="btn btn-outline-warning"
-          [class.active]="favoritesOnly()"
-          [attr.aria-pressed]="favoritesOnly()"
-          (click)="toggleFavoritesOnly()"
-        >
-          ★ Favorites
-        </button>
         <button type="button" class="btn btn-outline-info" (click)="enableCareNotifications()">
           {{ notificationsEnabled() ? 'Reminders on' : 'Enable reminders' }}
         </button>
@@ -481,7 +407,60 @@
       </div>
     }
 
-    <section class="plants mt-4">
+    <div class="catalog-layout mt-5" id="catalog">
+      <aside class="filter-sidebar" aria-labelledby="filterTitle">
+        <div class="filter-heading">
+          <h2 id="filterTitle">Filters</h2>
+          <button type="button" class="filter-reset" (click)="resetCatalogFilters()">Clear all</button>
+        </div>
+        <label class="filter-label" for="filterCategory">Category</label>
+        <select id="filterCategory" class="form-select" [value]="categoryFilter()" (change)="onCategoryChange(filterCategorySelect.value)" #filterCategorySelect>
+          <option value="all">All plants</option>
+          @for (category of availableCategories().slice(1); track category) { <option [value]="category">{{ category }}</option> }
+        </select>
+        <label class="filter-label" for="filterCollection">Collection</label>
+        <select id="filterCollection" class="form-select" [value]="collectionFilter()" (change)="onCollectionChange(filterCollectionSelect.value)" #filterCollectionSelect>
+          @for (collection of availableCollections(); track collection) { <option [value]="collection">{{ collection === 'all' ? 'All collections' : collection }}</option> }
+        </select>
+        <label class="filter-label" for="filterAvailability">Availability</label>
+        <select id="filterAvailability" class="form-select" [value]="availabilityFilter()" (change)="onAvailabilityChange(filterAvailabilitySelect.value)" #filterAvailabilitySelect>
+          <option value="all">Any availability</option>
+          <option value="in-stock">In stock</option>
+          <option value="out-of-stock">Sold out</option>
+        </select>
+        <label class="filter-label">Price range (₹)</label>
+        <div class="price-range-inputs">
+          <input type="number" min="0" class="form-control" placeholder="Min" aria-label="Minimum price in rupees" [value]="priceMin() ?? ''" (input)="onPriceMinChange(priceMinInput.value)" #priceMinInput />
+          <span aria-hidden="true">—</span>
+          <input type="number" min="0" class="form-control" placeholder="Max" aria-label="Maximum price in rupees" [value]="priceMax() ?? ''" (input)="onPriceMaxChange(priceMaxInput.value)" #priceMaxInput />
+        </div>
+        <label class="filter-label" for="filterInventory">My inventory</label>
+        <select id="filterInventory" class="form-select" [value]="inventoryFilter()" (change)="onInventoryChange(filterInventorySelect.value)" #filterInventorySelect>
+          <option value="all">All inventory</option>
+          <option value="owned">Owned</option>
+          <option value="wishlist">Wishlist</option>
+          <option value="available">Available</option>
+          <option value="archived">Archived</option>
+        </select>
+        <button type="button" class="wishlist-filter" [class.active]="favoritesOnly()" [attr.aria-pressed]="favoritesOnly()" (click)="toggleFavoritesOnly()">♡ Wishlist & favorites</button>
+      </aside>
+      <div class="catalog-main">
+        <div class="catalog-heading">
+          <div>
+            <p class="marketplace-eyebrow">The Verdant edit</p>
+            <h2>Shop plants</h2>
+            <p>{{ filteredPlants().length }} carefully selected plants</p>
+          </div>
+          <label class="sort-control">Sort by
+            <select class="form-select sort-select" aria-label="Sort plants" [value]="sortBy()" (change)="onSortChange(sortSelect.value)" #sortSelect>
+              <option value="newest">Featured</option>
+              <option value="oldest">Recently added</option>
+              <option value="name-asc">Name (A–Z)</option>
+              <option value="name-desc">Name (Z–A)</option>
+            </select>
+          </label>
+        </div>
+        <section class="plants mt-3">
       @if (loading()) {
         <div class="text-center py-5 text-secondary">
           <div class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></div>
@@ -504,6 +483,7 @@
             <app-plant-card
               [plant]="plant"
               [favorite]="plant.id !== undefined && isFavorite(plant.id)"
+              [canManage]="authService.canManage()"
               (remove)="requestDelete($event)"
               (edit)="openEditModal($event)"
               (view)="openDetails($event)"
@@ -513,9 +493,11 @@
           }
         </div>
       }
-    </section>
+        </section>
+      </div>
+    </div>
 
-    <section class="contact-panel mt-5" aria-labelledby="contactTitle">
+    <section class="contact-panel mt-5" id="contact" aria-labelledby="contactTitle">
       <div class="contact-intro">
         <p class="marketplace-eyebrow">We're here to help</p>
         <h2 id="contactTitle">Get in touch</h2>
