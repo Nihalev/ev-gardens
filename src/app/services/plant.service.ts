@@ -53,6 +53,16 @@ export interface CheckoutSession {
   customer: { name: string; email: string; phone: string };
 }
 
+export interface ContactInquiry {
+  id: number;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: string;
+  created_at: string;
+}
+
 export interface StoreOrder {
   id: number;
   customer_name: string;
@@ -165,6 +175,11 @@ export class PlantService {
   sendContactInquiry(payload: { name: string; email: string; subject: string; message: string }): Observable<{ id: number; message: string }> {
     const url = this.baseUrl.replace('/item/', '/contact/');
     return this.http.post<ApiEnvelope<{ id: number; message: string }>>(url, payload).pipe(map((r) => r.data));
+  }
+
+  getContactInquiries(): Observable<ContactInquiry[]> {
+    const url = this.baseUrl.replace('/item/', '/contact/');
+    return this.http.get<ApiEnvelope<ContactInquiry[]>>(url, { headers: this.authHeaders() }).pipe(map((r) => r.data));
   }
 
   getOrders(): Observable<StoreOrder[]> {

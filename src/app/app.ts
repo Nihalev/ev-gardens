@@ -15,7 +15,7 @@ import { Header } from './header/header';
 import { Plant } from './models/plant.model';
 import { PlantCard } from './plant-card/plant-card';
 import { firstValueFrom } from 'rxjs';
-import { AuditLog, CareStats, CheckoutRequest, CheckoutSession, ClimateData, HealthIssue, HealthEntry, IdentificationSuggestion, PlantService, StoreOrder } from './services/plant.service';
+import { AuditLog, CareStats, CheckoutRequest, CheckoutSession, ClimateData, ContactInquiry, HealthIssue, HealthEntry, IdentificationSuggestion, PlantService, StoreOrder } from './services/plant.service';
 import { AuthService } from './services/auth.service';
 import { compressImageFile } from './utils/image-compression';
 
@@ -131,6 +131,7 @@ export class App implements OnInit {
   protected readonly contactBusy = signal(false);
   protected readonly contactSent = signal(false);
   protected readonly orders = signal<StoreOrder[]>([]);
+  protected readonly contactInquiries = signal<ContactInquiry[]>([]);
   protected readonly cart = signal<CartLine[]>([]);
   protected readonly cartCount = computed(() => this.cart().reduce((sum, line) => sum + line.quantity, 0));
   protected readonly cartTotal = computed(() => this.cart().reduce((sum, line) => {
@@ -903,6 +904,13 @@ export class App implements OnInit {
     });
   }
 
+  loadContactInquiries(): void {
+    this.plantService.getContactInquiries().subscribe({
+      next: (messages) => this.contactInquiries.set(messages),
+      error: () => this.showToast('Could not load contact messages.', 'danger'),
+    });
+  }
+
   loadOrders(): void {
     this.plantService.getOrders().subscribe({
       next: (orders) => this.orders.set(orders),
@@ -1057,6 +1065,7 @@ export class App implements OnInit {
     if (this.adminPanelOpen()) {
       this.loadAuditLogs();
       this.loadOrders();
+      this.loadContactInquiries();
       this.plantService.getStats().subscribe({ next: (stats) => this.careStats.set(stats) });
     }
   }
