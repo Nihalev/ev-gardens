@@ -27,8 +27,8 @@
         <p>Discover expressive plants, thoughtful care, and collections made for every room.</p>
       </div>
       <div class="marketplace-hero-art" aria-hidden="true">
-        @if (plants()[0]?.product_image; as heroImage) {
-          <img [src]="heroImage" alt="" />
+        @if (heroImage(); as heroImageSrc) {
+          <img [src]="heroImageSrc" alt="" />
         }
       </div>
     </section>

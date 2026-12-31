@@ -154,6 +154,9 @@
 
 .care-summary,
 .care-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   margin: 0;
   color: #63705f;
   font-size: 0.78rem;

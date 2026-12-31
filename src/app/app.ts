@@ -218,6 +218,12 @@ export class App implements OnInit {
     this.plants().reduce((total, plant) => total + (plant.purchase_price || 0), 0),
   );
 
+  protected readonly heroImage = computed(() =>
+    this.plants().find((plant) => plant.product_name.toLowerCase().includes('monstera'))?.product_image ||
+    this.plants()[0]?.product_image ||
+    null,
+  );
+
   protected readonly filteredPlants = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
     const list = this.plants();
