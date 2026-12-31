@@ -38,6 +38,35 @@
   transform: scale(1.025);
 }
 
+.store-price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid #ece8de;
+}
+
+.store-price {
+  color: #233d2c;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.add-to-bag-button {
+  min-height: 44px;
+  border-radius: 0.75rem;
+  background: #203d2c;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+}
+
+.add-to-bag-button:hover:not(:disabled) {
+  background: #315d42;
+}
+
 .favorite-button {
   color: #9a7414;
   text-decoration: none;

@@ -1,10 +1,10 @@
-import { TitleCasePipe } from '@angular/common';
+import { CurrencyPipe, TitleCasePipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { Plant } from '../models/plant.model';
 
 @Component({
   selector: 'app-plant-card',
-  imports: [TitleCasePipe],
+  imports: [TitleCasePipe, CurrencyPipe],
   templateUrl: './plant-card.html',
   styleUrl: './plant-card.css',
 })
@@ -15,9 +15,15 @@ export class PlantCard {
   readonly edit = output<Plant>();
   readonly view = output<Plant>();
   readonly toggleFavorite = output<Plant>();
+  readonly addToCart = output<Plant>();
 
   thumbnailUrl(url: string | null | undefined): string | null {
     return url || null;
+  }
+
+  hasRetailPrice(): boolean {
+    const price = this.plant().retail_price;
+    return price !== null && price !== undefined && price > 0;
   }
 
   onDeleteClicked(): void {

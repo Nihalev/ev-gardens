@@ -168,6 +168,7 @@ describe('App', () => {
       health_notes: '',
       collection: '',
       purchase_price: null,
+      retail_price: null,
       purchase_date: null,
       location: '',
       supplier_url: '',

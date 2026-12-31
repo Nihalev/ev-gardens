@@ -180,6 +180,74 @@ main {
   color: rgba(255, 253, 247, 0.82);
 }
 
+.bag-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border-color: #3c5745;
+  border-radius: 0.75rem;
+  font-weight: 700;
+}
+
+.bag-count {
+  display: inline-grid;
+  min-width: 1.45rem;
+  height: 1.45rem;
+  place-items: center;
+  padding: 0 0.25rem;
+  border-radius: 50%;
+  background: #294b36;
+  color: #fff;
+  font-size: 0.75rem;
+}
+
+.shopping-bag {
+  max-width: 700px;
+  margin-left: auto;
+  padding: 1.25rem;
+  border: 1px solid #e6e1d5;
+  border-radius: 1rem;
+  background: #fffdf8;
+  box-shadow: 0 18px 42px rgba(35, 54, 39, 0.13);
+}
+
+.bag-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid #eeeae1;
+}
+
+.bag-line-title,
+.bag-line-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.bag-line-title {
+  flex-wrap: wrap;
+}
+
+.bag-line-title span {
+  color: #66736b;
+  font-size: 0.85rem;
+}
+
+.bag-subtotal {
+  display: flex;
+  justify-content: space-between;
+  margin: 1rem 0;
+  font-size: 1.1rem;
+}
+
+.detail-retail-price {
+  font-size: 1.2rem;
+  color: #23442f;
+}
+
 .marketplace-eyebrow {
   margin: 0;
   font-size: 0.78rem;

@@ -25,6 +25,11 @@ const TOAST_DURATION_MS = 3500;
 export type SortOption = 'newest' | 'oldest' | 'name-asc' | 'name-desc';
 export type CategoryFilter = 'all' | string;
 
+interface CartLine {
+  plantId: number;
+  quantity: number;
+}
+
 export interface ToastMessage {
   message: string;
   kind: 'success' | 'danger';
@@ -116,6 +121,13 @@ export class App implements OnInit {
   protected readonly identifying = signal(false);
   protected readonly teamInviteEmail = signal('');
   protected readonly teamInviteRole = signal<'viewer' | 'editor'>('viewer');
+  protected readonly cartOpen = signal(false);
+  protected readonly cart = signal<CartLine[]>([]);
+  protected readonly cartCount = computed(() => this.cart().reduce((sum, line) => sum + line.quantity, 0));
+  protected readonly cartTotal = computed(() => this.cart().reduce((sum, line) => {
+    const plant = this.plants().find((item) => item.id === line.plantId);
+    return sum + (plant?.retail_price || 0) * line.quantity;
+  }, 0));
   protected readonly climate = signal<ClimateData | null>(null);
   protected readonly healthIssues = signal<HealthIssue[]>([]);
   protected readonly healthIssueLoading = signal(false);
@@ -134,6 +146,7 @@ export class App implements OnInit {
     health_notes: [''],
     collection: [''],
     purchase_price: [''],
+    retail_price: [''],
     purchase_date: [''],
     location: [''],
     supplier_url: [''],
@@ -551,6 +564,8 @@ export class App implements OnInit {
     if (typeof window === 'undefined') {
       return;
     }
+    const savedCart = JSON.parse(window.localStorage.getItem('verdant-market-cart') || '[]');
+    this.cart.set(Array.isArray(savedCart) ? savedCart : []);
     const savedFavorites = JSON.parse(window.localStorage.getItem('ev-gardens-favorites') || '[]');
     this.favoriteIds.set(new Set(Array.isArray(savedFavorites) ? savedFavorites : []));
     const isDark = window.localStorage.getItem('ev-gardens-dark-mode') === 'true';
@@ -682,6 +697,51 @@ export class App implements OnInit {
     }
   }
 
+  toggleCart(): void {
+    this.cartOpen.update((open) => !open);
+  }
+
+  cartPlant(plantId: number): Plant | undefined {
+    return this.plants().find((plant) => plant.id === plantId);
+  }
+
+  addToCart(plant: Plant): void {
+    if (plant.id === undefined || !plant.retail_price || plant.retail_price <= 0) {
+      this.showToast('This plant is not currently priced for sale.', 'danger');
+      return;
+    }
+    this.cart.update((lines) => {
+      const existing = lines.find((line) => line.plantId === plant.id);
+      return existing
+        ? lines.map((line) => line.plantId === plant.id ? { ...line, quantity: line.quantity + 1 } : line)
+        : [...lines, { plantId: plant.id!, quantity: 1 }];
+    });
+    this.persistCart();
+    this.showToast(`${plant.product_name} added to your bag.`, 'success');
+  }
+
+  changeCartQuantity(plantId: number, delta: number): void {
+    this.cart.update((lines) => lines
+      .map((line) => line.plantId === plantId ? { ...line, quantity: line.quantity + delta } : line)
+      .filter((line) => line.quantity > 0));
+    this.persistCart();
+  }
+
+  removeFromCart(plantId: number): void {
+    this.cart.update((lines) => lines.filter((line) => line.plantId !== plantId));
+    this.persistCart();
+  }
+
+  private persistCart(): void {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('verdant-market-cart', JSON.stringify(this.cart()));
+    }
+  }
+
+  checkoutUnavailable(): void {
+    this.showToast('Online checkout is not connected yet. Your bag is saved on this device.', 'danger');
+  }
+
   toggleDarkMode(): void {
     const next = !this.darkMode();
     this.darkMode.set(next);
@@ -728,6 +788,7 @@ export class App implements OnInit {
       this.plantForm.controls.health_notes.setValue(plant.health_notes || '');
       this.plantForm.controls.collection.setValue(plant.collection || '');
       this.plantForm.controls.purchase_price.setValue(plant.purchase_price?.toString() || '');
+      this.plantForm.controls.retail_price.setValue(plant.retail_price?.toString() || '');
       this.plantForm.controls.purchase_date.setValue(plant.purchase_date || '');
       this.plantForm.controls.location.setValue(plant.location || '');
       this.plantForm.controls.supplier_url.setValue(plant.supplier_url || '');
@@ -858,6 +919,7 @@ export class App implements OnInit {
       'inventory_status',
       'health_notes',
       'collection',
+      'retail_price',
       'product_image',
     ];
     const rows = this.plants().map((plant) =>
@@ -903,6 +965,7 @@ export class App implements OnInit {
           inventory_status: (row['inventory_status']?.trim() || 'owned') as Plant['inventory_status'],
       health_notes: row['health_notes']?.trim() || '',
           collection: row['collection']?.trim() || '',
+          retail_price: row['retail_price']?.trim() ? Number(row['retail_price']) : null,
         };
         const existingId = Number(row['id']);
         const saved = existingId
@@ -1049,6 +1112,7 @@ export class App implements OnInit {
       health_notes: this.plantForm.controls.health_notes.value.trim(),
       collection: this.plantForm.controls.collection.value.trim(),
       purchase_price: this.plantForm.controls.purchase_price.value ? Number(this.plantForm.controls.purchase_price.value) : null,
+      retail_price: this.plantForm.controls.retail_price.value ? Number(this.plantForm.controls.retail_price.value) : null,
       purchase_date: this.plantForm.controls.purchase_date.value || null,
       location: this.plantForm.controls.location.value.trim(),
       supplier_url: this.plantForm.controls.supplier_url.value.trim(),
@@ -1073,6 +1137,7 @@ export class App implements OnInit {
            health_notes: this.plantForm.controls.health_notes.value.trim(),
            collection: this.plantForm.controls.collection.value.trim(),
            purchase_price: this.plantForm.controls.purchase_price.value ? Number(this.plantForm.controls.purchase_price.value) : null,
+      retail_price: this.plantForm.controls.retail_price.value ? Number(this.plantForm.controls.retail_price.value) : null,
            purchase_date: this.plantForm.controls.purchase_date.value || null,
            location: this.plantForm.controls.location.value.trim(),
            supplier_url: this.plantForm.controls.supplier_url.value.trim(),

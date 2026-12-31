@@ -27,6 +27,14 @@
     @if (plant().description) {
       <p class="card-text text-secondary small mb-0">{{ plant().description }}</p>
     }
+    <div class="store-price-row" aria-label="Store price">
+      @if (hasRetailPrice()) {
+        <span class="store-price">{{ plant().retail_price | currency:'INR':'symbol-narrow':'1.0-0' }}</span>
+        <span class="small text-secondary">incl. taxes</span>
+      } @else {
+        <span class="small text-secondary">Price coming soon</span>
+      }
+    </div>
     <dl class="care-list small mb-0">
       @if (plant().light_requirement) {
         <div><dt>Light</dt><dd>{{ plant().light_requirement }}</dd></div>
@@ -56,6 +64,15 @@
         Details
       </button>
     </div>
+    <button
+      type="button"
+      class="btn btn-dark w-100 add-to-bag-button"
+      [disabled]="!hasRetailPrice()"
+      (click)="addToCart.emit(plant())"
+      [attr.aria-label]="'Add ' + plant().product_name + ' to shopping bag'"
+    >
+      Add to bag <span aria-hidden="true">↗</span>
+    </button>
     <div class="mt-auto btn-group w-100" role="group" aria-label="Plant actions">
       <button type="button" class="btn btn-sm btn-outline-success" (click)="onEditClicked()">
         Edit

@@ -62,6 +62,15 @@
             {{ filteredPlants().length }} of {{ plants().length }}
           </span>
         }
+        <button
+          type="button"
+          class="btn btn-outline-dark bag-button"
+          [attr.aria-expanded]="cartOpen()"
+          aria-controls="shoppingBagPanel"
+          (click)="toggleCart()"
+        >
+          Bag <span class="bag-count">{{ cartCount() }}</span>
+        </button>
       </div>
 
       <div class="toolbar-controls">
@@ -156,6 +165,46 @@
         </button>
       </div>
     </div>
+
+    @if (cartOpen()) {
+      <section id="shoppingBagPanel" class="shopping-bag mt-3" aria-labelledby="shoppingBagTitle">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h2 id="shoppingBagTitle" class="h5 mb-0">Your shopping bag</h2>
+            <p class="small text-secondary mb-0">{{ cartCount() }} item(s)</p>
+          </div>
+          <button type="button" class="btn-close" aria-label="Close shopping bag" (click)="toggleCart()"></button>
+        </div>
+        @if (cartCount() === 0) {
+          <p class="text-secondary mb-0">Your bag is empty. Add a plant to get started.</p>
+        } @else {
+          <div class="bag-lines">
+            @for (line of cart(); track line.plantId) {
+              @if (cartPlant(line.plantId); as plant) {
+                <div class="bag-line">
+                  <div class="bag-line-title">
+                    <strong>{{ plant.product_name }}</strong>
+                    <span>{{ plant.retail_price | currency:'INR':'symbol-narrow':'1.0-0' }} each</span>
+                  </div>
+                  <div class="bag-line-actions">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" [attr.aria-label]="'Decrease ' + plant.product_name + ' quantity'" (click)="changeCartQuantity(line.plantId, -1)">−</button>
+                    <span aria-live="polite">{{ line.quantity }}</span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" [attr.aria-label]="'Increase ' + plant.product_name + ' quantity'" (click)="changeCartQuantity(line.plantId, 1)">+</button>
+                    <button type="button" class="btn btn-sm btn-link text-danger" (click)="removeFromCart(line.plantId)">Remove</button>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+          <div class="bag-subtotal">
+            <span>Subtotal</span>
+            <strong>{{ cartTotal() | currency:'INR':'symbol-narrow':'1.0-0' }}</strong>
+          </div>
+          <button type="button" class="btn btn-dark w-100" disabled aria-describedby="checkoutNotice">Checkout unavailable</button>
+          <p id="checkoutNotice" class="small text-secondary mt-2 mb-0">Online payment setup is pending. Your bag is saved on this device.</p>
+        }
+      </section>
+    }
 
     @if (overduePlants().length > 0) {
       <section class="alert alert-warning mt-3" aria-labelledby="overdueTitle">
@@ -372,6 +421,7 @@
               (edit)="openEditModal($event)"
               (view)="openDetails($event)"
               (toggleFavorite)="toggleFavorite($event)"
+              (addToCart)="addToCart($event)"
             />
           }
         </div>
@@ -592,6 +642,10 @@
                 <input id="purchasePrice" type="number" min="0" step="0.01" class="form-control" formControlName="purchase_price" />
               </div>
               <div class="col-md-4">
+                <label for="retailPrice" class="form-label">Store price (INR)</label>
+                <input id="retailPrice" type="number" min="0" step="1" class="form-control" formControlName="retail_price" />
+              </div>
+              <div class="col-md-4">
                 <label for="purchaseDate" class="form-label">Purchase date</label>
                 <input id="purchaseDate" type="date" class="form-control" formControlName="purchase_date" />
               </div>
@@ -722,8 +776,11 @@
               <p><strong>Health:</strong> {{ plant.health_notes }}</p>
             }
             @if (plant.location) { <p><strong>Location:</strong> {{ plant.location }}</p> }
+            @if (plant.retail_price !== null && plant.retail_price !== undefined) {
+              <p class="detail-retail-price"><strong>Store price:</strong> {{ plant.retail_price | currency:'INR':'symbol-narrow':'1.0-0' }}</p>
+            }
             @if (plant.purchase_price !== null && plant.purchase_price !== undefined) {
-              <p><strong>Purchase value:</strong> {{ plant.purchase_price | currency }}</p>
+              <p><strong>My purchase cost:</strong> {{ plant.purchase_price | currency:'INR':'symbol-narrow':'1.0-0' }}</p>
             }
             @if (plant.wishlist_url) {
               <p><a [href]="plant.wishlist_url" target="_blank" rel="noopener">Purchase / wishlist link</a></p>
