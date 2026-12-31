@@ -777,6 +777,8 @@ export class App implements OnInit {
         : [...lines, { plantId: plant.id!, quantity: 1 }];
     });
     this.persistCart();
+    this.cartOpen.set(true);
+    queueMicrotask(() => document.getElementById('shoppingBagPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
     this.showToast(`${plant.product_name} added to your bag.`, 'success');
   }
 
