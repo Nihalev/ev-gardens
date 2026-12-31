@@ -1,7 +1,7 @@
 <nav class="navbar sticky-top navbar-light verdant-header">
   <div class="container-fluid header-inner">
     <div class="header-brand-group">
-      <a class="navbar-brand" href="#top">
+      <button type="button" class="navbar-brand" aria-label="Verdant Market home" (click)="pageSelected.emit('home')">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="20"
@@ -21,16 +21,28 @@
           <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
         </svg>
         <span>Verdant Market</span>
-      </a>
+      </button>
       <span class="brand-tagline">Indoor plants, thoughtfully curated</span>
     </div>
 
     <div class="header-nav" aria-label="Primary">
-      <a href="#catalog">Catalog</a>
-      <a href="#catalog">Collections</a>
-      <a href="#contact">Contact</a>
+      <button type="button" [class.active]="activePage() === 'home'" [attr.aria-current]="activePage() === 'home' ? 'page' : null" (click)="pageSelected.emit('home')">Home</button>
+      <button type="button" [class.active]="activePage() === 'shop'" [attr.aria-current]="activePage() === 'shop' ? 'page' : null" (click)="pageSelected.emit('shop')">Shop</button>
+      <button type="button" [class.active]="activePage() === 'bag'" [attr.aria-current]="activePage() === 'bag' ? 'page' : null" (click)="pageSelected.emit('bag')">
+        Bag <span class="header-bag-count">{{ cartCount() }}</span>
+      </button>
+      <button type="button" [class.active]="activePage() === 'contact'" [attr.aria-current]="activePage() === 'contact' ? 'page' : null" (click)="pageSelected.emit('contact')">Contact</button>
+      @if (canManage()) {
+        <button type="button" [class.active]="activePage() === 'admin'" [attr.aria-current]="activePage() === 'admin' ? 'page' : null" (click)="pageSelected.emit('admin')">
+          {{ isAdmin() ? 'Admin' : 'Editor' }}
+        </button>
+      }
     </div>
 
-    <a class="btn header-cta" href="#catalog">Shop plants</a>
+    @if (isAuthenticated()) {
+      <button type="button" class="btn header-auth" (click)="signOutRequested.emit()">Sign out</button>
+    } @else {
+      <button type="button" class="btn header-cta" (click)="loginRequested.emit()">Sign in</button>
+    }
   </div>
 </nav>

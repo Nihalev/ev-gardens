@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { CurrencyPipe, DatePipe, KeyValuePipe, PercentPipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Header } from './header/header';
+import { Header, type HeaderPage } from './header/header';
 import { Plant } from './models/plant.model';
 import { PlantCard } from './plant-card/plant-card';
 import { firstValueFrom } from 'rxjs';
@@ -125,6 +125,7 @@ export class App implements OnInit {
   protected readonly teamInviteEmail = signal('');
   protected readonly teamInviteRole = signal<'viewer' | 'editor'>('viewer');
   protected readonly cartOpen = signal(false);
+  protected readonly activePage = signal<HeaderPage>(this.pageFromHash());
   protected readonly checkoutOpen = signal(false);
   protected readonly checkoutBusy = signal(false);
   protected readonly checkoutError = signal<string | null>(null);
@@ -279,6 +280,8 @@ export class App implements OnInit {
     }
   });
 
+  protected readonly featuredPlants = computed(() => this.filteredPlants().slice(0, 3));
+
   protected readonly isEditing = computed(() => this.editingPlant() !== null);
 
   protected readonly previewImageUrl = computed(
@@ -308,6 +311,10 @@ export class App implements OnInit {
     if (typeof window !== 'undefined') {
       this.offline.set(!navigator.onLine);
       this.refreshPendingSyncCount();
+      if (this.activePage() === 'admin') {
+        this.loadAdminData();
+      }
+      window.addEventListener('hashchange', () => this.syncPageFromHash());
       window.addEventListener('online', () => {
         this.offline.set(false);
         this.loadPlants();
@@ -315,6 +322,57 @@ export class App implements OnInit {
       });
       window.addEventListener('offline', () => this.offline.set(true));
     }
+  }
+
+  showPage(page: HeaderPage): void {
+    if (page === 'admin' && !this.authService.canManage()) {
+      if (!this.authService.isAuthenticated()) {
+        this.openLogin();
+      } else {
+        this.showToast('Administrator access is required.', 'danger');
+      }
+      return;
+    }
+
+    this.activePage.set(page);
+    if (page === 'admin') {
+      this.loadAdminData();
+    }
+    if (typeof window !== 'undefined') {
+      const route = `#/${page}`;
+      if (window.location.hash !== route) {
+        window.history.pushState(null, '', route);
+      }
+      window.scrollTo(0, 0);
+    }
+  }
+
+  private pageFromHash(): HeaderPage {
+    if (typeof window === 'undefined') {
+      return 'home';
+    }
+    const hash = window.location.hash;
+    if (hash === '#/shop' || hash === '#catalog') return 'shop';
+    if (hash === '#/bag') return 'bag';
+    if (hash === '#/contact' || hash === '#contact') return 'contact';
+    if (hash === '#/admin') return 'admin';
+    return 'home';
+  }
+
+  private syncPageFromHash(): void {
+    const page = this.pageFromHash();
+    this.activePage.set(page);
+    if (page === 'admin') {
+      this.loadAdminData();
+    }
+  }
+
+  private loadAdminData(): void {
+    this.adminPanelOpen.set(true);
+    this.loadAuditLogs();
+    this.loadOrders();
+    this.loadContactInquiries();
+    this.plantService.getStats().subscribe({ next: (stats) => this.careStats.set(stats) });
   }
 
   navigatorGeolocation(): void {
@@ -769,7 +827,7 @@ export class App implements OnInit {
   }
 
   toggleCart(): void {
-    this.cartOpen.update((open) => !open);
+    this.showPage(this.activePage() === 'bag' ? 'shop' : 'bag');
   }
 
   cartPlant(plantId: number): Plant | undefined {
@@ -794,6 +852,8 @@ export class App implements OnInit {
     });
     this.persistCart();
     this.cartOpen.set(true);
+    this.checkoutOpen.set(false);
+    this.showPage('bag');
     queueMicrotask(() => document.getElementById('shoppingBagPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
     this.showToast(`${plant.product_name} added to your bag.`, 'success');
   }
@@ -823,6 +883,7 @@ export class App implements OnInit {
   }
 
   checkoutUnavailable(): void {
+    this.activePage.set('bag');
     this.checkoutOpen.set(true);
     this.checkoutError.set(null);
   }
@@ -1075,17 +1136,14 @@ export class App implements OnInit {
 
   async signOut(): Promise<void> {
     await this.authService.signOut();
+    if (this.activePage() === 'admin') {
+      this.showPage('home');
+    }
     this.showToast('Signed out.', 'success');
   }
 
   toggleAdminPanel(): void {
-    this.adminPanelOpen.update((open) => !open);
-    if (this.adminPanelOpen()) {
-      this.loadAuditLogs();
-      this.loadOrders();
-      this.loadContactInquiries();
-      this.plantService.getStats().subscribe({ next: (stats) => this.careStats.set(stats) });
-    }
+    this.showPage(this.activePage() === 'admin' ? 'shop' : 'admin');
   }
 
   loadAuditLogs(): void {

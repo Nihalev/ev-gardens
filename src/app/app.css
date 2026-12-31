@@ -75,38 +75,6 @@ main {
   object-position: center;
 }
 
-.collection-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-  margin: 0 0 1.25rem;
-}
-
-.collection-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.85rem;
-  border: 1px solid #e5e2d9;
-  border-radius: 99px;
-  background: #fffefa;
-  color: #31483a;
-  font-size: 0.86rem;
-  font-weight: 600;
-}
-
-.collection-chip span {
-  color: #9c8c68;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 0.76rem;
-}
-
-.collection-chip:hover,
-.collection-chip:focus-visible {
-  border-color: #90a28c;
-  background: #f3f5ef;
-}
-
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -267,6 +235,39 @@ main {
   background-color: #fffefa;
 }
 
+.featured-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.featured-heading h2 {
+  margin: 0.2rem 0;
+  color: #24372b;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+}
+
+.featured-heading p:last-child {
+  margin: 0;
+  color: #768075;
+  font-size: 0.9rem;
+}
+
+.featured-shop-button {
+  flex: none;
+  border-radius: 999px;
+  background: #28573a;
+  font-weight: 700;
+}
+
+.featured-shop-button:hover,
+.featured-shop-button:focus-visible {
+  background: #315d42;
+}
+
 .plant-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -311,7 +312,7 @@ main {
 .shopping-bag,
 .checkout-panel {
   max-width: 740px;
-  margin-left: auto;
+  margin: 1.5rem auto 0;
   padding: clamp(1rem, 3vw, 1.6rem);
   border: 1px solid #e5e1d7;
   border-radius: 1rem;
@@ -475,4 +476,5 @@ main {
   .marketplace-hero-art { display: none; }
   .plant-grid { grid-template-columns: 1fr; }
   .catalog-heading { align-items: flex-start; flex-direction: column; }
+  .featured-heading { align-items: flex-start; flex-direction: column; }
 }

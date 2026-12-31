@@ -1,5 +1,14 @@
 <div class="container-fluid g-0" id="top">
-  <app-header />
+  <app-header
+    [activePage]="activePage()"
+    [cartCount]="cartCount()"
+    [isAuthenticated]="authService.isAuthenticated()"
+    [canManage]="authService.canManage()"
+    [isAdmin]="authService.isAdmin()"
+    (pageSelected)="showPage($event)"
+    (loginRequested)="openLogin()"
+    (signOutRequested)="signOut()"
+  />
 
   @if (toast(); as currentToast) {
     <div class="toast-region" role="status" aria-live="polite">
@@ -20,6 +29,7 @@
   }
 
   <main>
+    @if (activePage() === 'home') {
     <section class="marketplace-hero" aria-labelledby="marketplaceHeroTitle">
       <div>
         <p class="marketplace-eyebrow">Curated greenery for modern spaces</p>
@@ -32,6 +42,7 @@
         }
       </div>
     </section>
+    }
 
     @if (offline() || pendingSyncCount() > 0 || syncConflicts().length > 0) {
       <div class="alert alert-warning mx-3 mt-3" role="status">
@@ -43,30 +54,11 @@
     <div class="toolbar">
       <div class="d-flex align-items-center gap-2">
         <button type="button" class="btn btn-success" (click)="openAddModal()">Add Plant</button>
-        @if (authService.isAuthenticated()) {
-          <button type="button" class="btn btn-outline-secondary" (click)="signOut()">Sign out</button>
-          @if (authService.canManage()) {
-            <button type="button" class="btn btn-outline-primary" (click)="toggleAdminPanel()">
-              {{ authService.isAdmin() ? 'Admin' : 'Editor' }}
-            </button>
-          }
-        } @else {
-          <button type="button" class="btn btn-outline-success" (click)="openLogin()">Sign in</button>
-        }
         @if (!loading() && plants().length > 0) {
           <span class="text-secondary small">
             {{ filteredPlants().length }} of {{ plants().length }}
           </span>
         }
-        <button
-          type="button"
-          class="btn btn-outline-dark bag-button"
-          [attr.aria-expanded]="cartOpen()"
-          aria-controls="shoppingBagPanel"
-          (click)="toggleCart()"
-        >
-          Bag <span class="bag-count">{{ cartCount() }}</span>
-        </button>
       </div>
 
       <div class="toolbar-controls">
@@ -105,14 +97,14 @@
       </div>
     </div>
 
-    @if (cartOpen()) {
+    @if (activePage() === 'bag') {
       <section id="shoppingBagPanel" class="shopping-bag mt-3" aria-labelledby="shoppingBagTitle">
         <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
           <div>
             <h2 id="shoppingBagTitle" class="h5 mb-0">Your shopping bag</h2>
             <p class="small text-secondary mb-0">{{ cartCount() }} item(s)</p>
           </div>
-          <button type="button" class="btn-close" aria-label="Close shopping bag" (click)="toggleCart()"></button>
+          <button type="button" class="btn-close" aria-label="Continue shopping" (click)="showPage('shop')"></button>
         </div>
         @if (cartCount() === 0) {
           <p class="text-secondary mb-0">Your bag is empty. Add a plant to get started.</p>
@@ -145,7 +137,7 @@
       </section>
     }
 
-    @if (checkoutOpen()) {
+    @if (activePage() === 'bag' && checkoutOpen()) {
       <section class="checkout-panel mt-3" aria-labelledby="checkoutTitle">
         <div class="checkout-panel-heading">
           <div>
@@ -177,6 +169,16 @@
       </section>
     }
 
+    @if (activePage() === 'admin') {
+      @if (!authService.canManage()) {
+        <section class="alert alert-light border mt-3" role="status">
+          <h2 class="h5">Staff access required</h2>
+          <p class="mb-2">Sign in with an editor or administrator account to view inventory, orders, and customer messages.</p>
+          @if (!authService.isAuthenticated()) {
+            <button type="button" class="btn btn-dark" (click)="openLogin()">Sign in</button>
+          }
+        </section>
+      }
     @if (overduePlants().length > 0) {
       <section class="alert alert-warning mt-3" aria-labelledby="overdueTitle">
         <h2 id="overdueTitle" class="h6">Low-stock/overdue dashboard</h2>
@@ -208,7 +210,7 @@
       </section>
     }
 
-    @if (authService.isAdmin() && adminPanelOpen()) {
+    @if (authService.isAdmin()) {
       <section class="admin-panel mt-3 p-3 rounded" aria-labelledby="adminPanelTitle">
         <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
           <div>
@@ -394,6 +396,7 @@
         </div>
       </section>
     }
+    }
 
     @if (errorMessage(); as error) {
       <div
@@ -407,6 +410,50 @@
       </div>
     }
 
+    @if (activePage() === 'home') {
+      <section class="featured-section mt-5" aria-labelledby="featuredTitle">
+        <div class="featured-heading">
+          <div>
+            <p class="marketplace-eyebrow">The Verdant edit</p>
+            <h2 id="featuredTitle">Featured plants</h2>
+            <p>A short selection from the current catalog.</p>
+          </div>
+          <button type="button" class="btn btn-dark featured-shop-button" (click)="showPage('shop')">Shop all plants</button>
+        </div>
+        @if (loading()) {
+          <div class="text-center py-5 text-secondary">
+            <div class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></div>
+            <span class="fs-5">Loading plants...</span>
+          </div>
+        } @else if (!errorMessage() && plants().length === 0) {
+          <div class="empty-state text-center py-5">
+            <p class="text-secondary fs-4 fw-medium mb-3">There are no plants added yet.</p>
+            <button type="button" class="btn btn-outline-success" (click)="openAddModal()">Add your first plant</button>
+          </div>
+        } @else if (!errorMessage() && filteredPlants().length === 0) {
+          <div class="empty-state text-center py-5">
+            <p class="text-secondary fs-5 mb-0">No plants match "{{ searchQuery() }}".</p>
+          </div>
+        } @else if (featuredPlants().length > 0) {
+          <div class="plant-grid">
+            @for (plant of featuredPlants(); track plant.id ?? plant.product_name) {
+              <app-plant-card
+                [plant]="plant"
+                [favorite]="plant.id !== undefined && isFavorite(plant.id)"
+                [canManage]="authService.canManage()"
+                (remove)="requestDelete($event)"
+                (edit)="openEditModal($event)"
+                (view)="openDetails($event)"
+                (toggleFavorite)="toggleFavorite($event)"
+                (addToCart)="addToCart($event)"
+              />
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (activePage() === 'shop') {
     <div class="catalog-layout mt-5" id="catalog">
       <aside class="filter-sidebar" aria-labelledby="filterTitle">
         <div class="filter-heading">
@@ -496,7 +543,9 @@
         </section>
       </div>
     </div>
+    }
 
+    @if (activePage() === 'contact') {
     <section class="contact-panel mt-5" id="contact" aria-labelledby="contactTitle">
       <div class="contact-intro">
         <p class="marketplace-eyebrow">We're here to help</p>
@@ -520,6 +569,7 @@
         </form>
       }
     </section>
+    }
   </main>
 </div>
 
