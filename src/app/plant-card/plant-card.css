@@ -241,8 +241,13 @@
 }
 
 :host-context(body.dark-mode) .product-meta,
-:host-context(body.dark-mode) .product-description {
-  color: #aebdb0;
+:host-context(body.dark-mode) .product-description,
+:host-context(body.dark-mode) .care-summary {
+  color: #b9c9ba;
+}
+
+:host-context(body.dark-mode) .details-button {
+  color: #b7d3bc;
 }
 
 :host-context(body.dark-mode) .product-tag {

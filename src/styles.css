@@ -88,6 +88,14 @@ body.dark-mode .filter-heading h2 {
   color: #e8f0ea;
 }
 
+body.dark-mode .container-fluid .catalog-heading h2,
+body.dark-mode .container-fluid .featured-heading h2,
+body.dark-mode .container-fluid .contact-intro h2,
+body.dark-mode .container-fluid .checkout-panel-heading h2,
+body.dark-mode .container-fluid .filter-heading h2 {
+  color: #e8f0ea;
+}
+
 body.dark-mode .contact-panel {
   border-color: #405247;
   background: linear-gradient(135deg, #223128 0%, #1a261f 100%);
