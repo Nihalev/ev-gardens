@@ -64,6 +64,17 @@ body.dark-mode .filter-sidebar {
   border-color: #405247;
 }
 
+body.dark-mode .container-fluid .filter-label {
+  color: #dcebe0;
+}
+
+body.dark-mode .container-fluid .filter-sidebar .form-select,
+body.dark-mode .container-fluid .filter-sidebar .form-control {
+  border-color: #526457;
+  background-color: #1d2821;
+  color: #e8f0ea;
+}
+
 body.dark-mode .marketplace-hero {
   color: #e8f0ea;
 }
