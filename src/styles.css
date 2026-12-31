@@ -182,6 +182,18 @@ body.dark-mode .btn-outline-info:focus-visible {
   color: #eef7ef;
 }
 
+body.dark-mode .btn-outline-dark {
+  border-color: #7d927f;
+  color: #e8f0ea;
+}
+
+body.dark-mode .btn-outline-dark:hover,
+body.dark-mode .btn-outline-dark:focus-visible {
+  border-color: #9db8a2;
+  background: #2c4032;
+  color: #eef7ef;
+}
+
 .form-control,
 .form-select {
   border-color: #dedacd;
