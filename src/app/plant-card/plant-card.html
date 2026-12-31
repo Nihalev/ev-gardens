@@ -13,12 +13,11 @@
     }
 
     <div class="image-badges" aria-label="Plant highlights">
-      <span class="image-pill">{{ plant().category || 'Other' }}</span>
-      @if ((plant().stock_quantity || 0) > 0) {
-        <span class="image-pill stock-pill">{{ plant().stock_quantity }} in stock</span>
-      } @else {
-        <span class="image-pill sold-out-pill">Sold out</span>
+      @if (plant().is_bestseller) {
+        <span class="image-pill bestseller-pill">Bestseller</span>
       }
+      <span class="image-pill">{{ plant().category || 'Other' }}</span>
+      <span class="image-pill" [class.stock-pill]="(plant().stock_quantity || 0) > 0" [class.sold-out-pill]="(plant().stock_quantity || 0) <= 0">{{ stockLabel() }}</span>
     </div>
 
     <button
@@ -36,7 +35,13 @@
     <div class="product-title-row">
       <h2 class="card-title name mb-0">{{ plant().product_name | titlecase }}</h2>
       @if (hasRetailPrice()) {
-        <span class="product-price" aria-label="Store price">{{ plant().retail_price | currency:'INR':'symbol-narrow':'1.0-0' }}</span>
+        <span class="price-block">
+          <span class="product-price" aria-label="Store price">{{ plant().retail_price | currency:'INR':'symbol-narrow':'1.0-0' }}</span>
+          @if (discountPercent() > 0) {
+            <span class="compare-price">{{ plant().compare_at_price | currency:'INR':'symbol-narrow':'1.0-0' }}</span>
+            <span class="discount-label">{{ discountPercent() }}% off</span>
+          }
+        </span>
       }
     </div>
 

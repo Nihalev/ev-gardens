@@ -27,6 +27,18 @@ export class PlantCard {
     return price !== null && price !== undefined && price > 0;
   }
 
+  discountPercent(): number {
+    const retail = this.plant().retail_price || 0;
+    const compare = this.plant().compare_at_price || 0;
+    return retail > 0 && compare > retail ? Math.round(((compare - retail) / compare) * 100) : 0;
+  }
+
+  stockLabel(): string {
+    const stock = this.plant().stock_quantity || 0;
+    if (stock <= 0) return 'Sold out';
+    return stock <= 10 ? `Only ${stock} left` : `${stock} in stock`;
+  }
+
   onDeleteClicked(): void {
     const plant = this.plant();
     if (plant.id !== undefined) {

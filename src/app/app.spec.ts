@@ -169,6 +169,8 @@ describe('App', () => {
       collection: '',
       purchase_price: null,
       retail_price: null,
+      compare_at_price: null,
+      is_bestseller: false,
       stock_quantity: 0,
       purchase_date: null,
       location: '',

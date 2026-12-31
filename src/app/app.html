@@ -2,10 +2,14 @@
   <app-header
     [activePage]="activePage()"
     [cartCount]="cartCount()"
+    [searchQuery]="searchQuery()"
     [isAuthenticated]="authService.isAuthenticated()"
     [canManage]="authService.canManage()"
     [isAdmin]="authService.isAdmin()"
     (pageSelected)="showPage($event)"
+    (searchChanged)="onSearch($event)"
+    (searchSubmitted)="showPage('shop')"
+    (wishlistRequested)="showWishlist()"
     (loginRequested)="openLogin()"
     (signOutRequested)="signOut()"
   />
@@ -35,6 +39,10 @@
         <p class="marketplace-eyebrow">Curated greenery for modern spaces</p>
         <h1 id="marketplaceHeroTitle">Bring the garden indoors.</h1>
         <p>Discover expressive plants, thoughtful care, and collections made for every room.</p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-dark hero-primary-button" (click)="showPage('shop')">Shop plants</button>
+          <button type="button" class="btn btn-outline-dark hero-secondary-button" (click)="showPage('bag')">View bag</button>
+        </div>
       </div>
       <div class="marketplace-hero-art" aria-hidden="true">
         @if (heroImage(); as heroImageSrc) {
@@ -42,6 +50,50 @@
         }
       </div>
     </section>
+
+    <section class="trust-strip" aria-label="Store benefits">
+      <div class="trust-item">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" /><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" /></svg>
+        <span><strong>Handpicked plants</strong><small>Chosen for healthy growth</small></span>
+      </div>
+      <div class="trust-item">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10Z" /><path d="m9 11.5 2 2 4-4.5" /></svg>
+        <span><strong>Care guidance</strong><small>Light & watering notes</small></span>
+      </div>
+      <div class="trust-item">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
+        <span><strong>Care reminders</strong><small>Browser reminders you enable</small></span>
+      </div>
+      <div class="trust-item">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h15l-1.5 9H7L5 3H2" /><circle cx="9" cy="20" r="1.6" /><circle cx="18" cy="20" r="1.6" /></svg>
+        <span><strong>Saved bag</strong><small>Your bag stays on this device</small></span>
+      </div>
+    </section>
+
+    @if (categoryTiles().length > 0) {
+      <section class="category-tiles-section" aria-labelledby="categoryTilesTitle">
+        <div class="featured-heading category-tiles-heading">
+          <div>
+            <p class="marketplace-eyebrow">Shop by mood</p>
+            <h2 id="categoryTilesTitle">Collections</h2>
+          </div>
+          <button type="button" class="btn btn-outline-dark featured-shop-button" (click)="showPage('shop')">View all</button>
+        </div>
+        <div class="category-tiles">
+          @for (tile of categoryTiles(); track tile.category) {
+            <button type="button" class="category-tile" (click)="shopCategory(tile.category)" [attr.aria-label]="'Shop ' + tile.category + ' plants'">
+              @if (tile.image) {
+                <img [src]="tile.image" alt="" loading="lazy" />
+              } @else {
+                <span class="category-tile-fallback" aria-hidden="true">{{ tile.category.charAt(0) }}</span>
+              }
+              <span class="category-tile-label">{{ tile.category }}</span>
+              <small>{{ tile.count }} plant(s)</small>
+            </button>
+          }
+        </div>
+      </section>
+    }
     }
 
     @if (offline() || pendingSyncCount() > 0 || syncConflicts().length > 0) {
@@ -64,16 +116,6 @@
       </div>
 
       <div class="toolbar-controls">
-        <input
-          type="search"
-          class="form-control search-input"
-          placeholder="Search plants"
-          aria-label="Search plants"
-          [value]="searchQuery()"
-          (input)="onSearch(searchInput.value)"
-          #searchInput
-        />
-
         <select
           class="form-select language-select"
           aria-label="Language"
@@ -133,8 +175,27 @@
             <span>Subtotal</span>
             <strong>{{ cartTotal() | currency:'INR':'symbol-narrow':'1.0-0' }}</strong>
           </div>
+          @if (cartSavings() > 0) {
+            <p class="bag-savings">You save {{ cartSavings() | currency:'INR':'symbol-narrow':'1.0-0' }} on MRP prices.</p>
+          }
           <button type="button" class="btn btn-dark w-100" (click)="checkoutUnavailable()">Continue to checkout</button>
           <p id="checkoutNotice" class="small text-secondary mt-2 mb-0">UPI checkout is being prepared. Your bag is saved on this device.</p>
+        }
+        @if (recentlyViewedPlants().length > 0) {
+          <section class="recently-viewed mt-4" aria-labelledby="recentlyViewedTitle">
+            <h3 id="recentlyViewedTitle" class="h6">Recently viewed</h3>
+            <div class="recently-viewed-row">
+              @for (plant of recentlyViewedPlants(); track plant.id) {
+                <div class="recently-viewed-item">
+                  <button type="button" class="recently-viewed-main" (click)="openDetails(plant)">
+                    @if (plant.product_image) { <img [src]="plant.product_image" alt="" loading="lazy" /> }
+                    <span>{{ plant.product_name }}</span>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-dark" [disabled]="!plant.retail_price || (plant.stock_quantity || 0) <= 0" (click)="addToCart(plant)">Add</button>
+                </div>
+              }
+            </div>
+          </section>
         }
       </section>
     }
@@ -508,6 +569,9 @@
               <option value="oldest">Recently added</option>
               <option value="name-asc">Name (A–Z)</option>
               <option value="name-desc">Name (Z–A)</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="discount-desc">Discount: High to Low</option>
             </select>
           </label>
         </div>
@@ -576,6 +640,31 @@
       }
     </section>
     }
+
+    <footer class="site-footer">
+      <div class="site-footer-brand">
+        <strong>Verdant Market</strong>
+        <p>Indoor plants, thoughtful care, and greenery for calm modern spaces.</p>
+      </div>
+      <nav class="site-footer-links" aria-label="Shop">
+        <h2>Shop</h2>
+        @for (tile of categoryTiles(); track tile.category) {
+          <button type="button" (click)="shopCategory(tile.category)">{{ tile.category }} plants</button>
+        }
+        <button type="button" (click)="showWishlist()">Wishlist</button>
+      </nav>
+      <nav class="site-footer-links" aria-label="Pages">
+        <h2>Explore</h2>
+        <button type="button" (click)="showPage('home')">Home</button>
+        <button type="button" (click)="showPage('shop')">Shop all plants</button>
+        <button type="button" (click)="showPage('bag')">Your bag</button>
+        <button type="button" (click)="showPage('contact')">Contact & care help</button>
+      </nav>
+      <div class="site-footer-note">
+        <h2>Good to know</h2>
+        <p>Your bag is saved on this device. Online UPI checkout opens once the store payment account is activated.</p>
+      </div>
+    </footer>
   </main>
 </div>
 
@@ -799,6 +888,16 @@
                 <input id="stockQuantity" type="number" min="0" step="1" class="form-control" formControlName="stock_quantity" />
               </div>
               <div class="col-md-4">
+                <label for="comparePrice" class="form-label">MRP (INR, optional)</label>
+                <input id="comparePrice" type="number" min="0" step="1" class="form-control" formControlName="compare_at_price" />
+              </div>
+              <div class="col-md-4 d-flex align-items-end">
+                <div class="form-check mb-2">
+                  <input id="isBestseller" type="checkbox" class="form-check-input" formControlName="is_bestseller" />
+                  <label for="isBestseller" class="form-check-label">Show Bestseller badge</label>
+                </div>
+              </div>
+              <div class="col-md-4">
                 <label for="purchaseDate" class="form-label">Purchase date</label>
                 <input id="purchaseDate" type="date" class="form-control" formControlName="purchase_date" />
               </div>
@@ -930,8 +1029,41 @@
             }
             @if (plant.location) { <p><strong>Location:</strong> {{ plant.location }}</p> }
             @if (plant.retail_price !== null && plant.retail_price !== undefined) {
-              <p class="detail-retail-price"><strong>Store price:</strong> {{ plant.retail_price | currency:'INR':'symbol-narrow':'1.0-0' }}</p>
+              <p class="detail-retail-price">
+                <strong>Store price:</strong> {{ plant.retail_price | currency:'INR':'symbol-narrow':'1.0-0' }}
+                @if (plant.compare_at_price && plant.compare_at_price > plant.retail_price) {
+                  <span class="detail-compare-price">{{ plant.compare_at_price | currency:'INR':'symbol-narrow':'1.0-0' }}</span>
+                }
+              </p>
             }
+            <p class="small text-secondary">
+              @if ((plant.stock_quantity || 0) > 0) { {{ plant.stock_quantity }} in stock } @else { Sold out }
+              @if (plant.is_bestseller) { <span aria-hidden="true">·</span> Bestseller }
+            </p>
+            <div class="detail-purchase-box">
+              <label class="form-label small mb-1" for="detailQuantity">Quantity</label>
+              <input
+                id="detailQuantity"
+                type="number"
+                min="1"
+                class="form-control form-control-sm detail-quantity-input"
+                [value]="detailQuantity()"
+                (input)="detailQuantity.set(detailQtyInput.valueAsNumber || 1)"
+                #detailQtyInput
+              />
+              <div class="d-flex gap-2 mt-2">
+                <button type="button" class="btn btn-dark flex-grow-1" [disabled]="!plant.retail_price || (plant.stock_quantity || 0) <= 0" (click)="addToCart(plant, detailQuantity())">Add to bag</button>
+                <button type="button" class="btn btn-outline-dark" [disabled]="!plant.retail_price || (plant.stock_quantity || 0) <= 0" (click)="addToCart(plant, detailQuantity())">Buy now</button>
+              </div>
+              <label class="form-label small mt-3 mb-1" for="detailPincode">Delivery PIN check</label>
+              <div class="d-flex gap-2">
+                <input id="detailPincode" type="text" inputmode="numeric" maxlength="6" class="form-control form-control-sm" placeholder="Enter PIN code" [value]="pincode()" (input)="pincode.set(pinInput.value)" #pinInput />
+                <button type="button" class="btn btn-sm btn-outline-dark" (click)="checkPincode()">Check</button>
+              </div>
+              @if (pincodeMessage(); as pinMessage) {
+                <p class="small text-secondary mb-0 mt-1" role="status">{{ pinMessage }}</p>
+              }
+            </div>
             @if (plant.purchase_price !== null && plant.purchase_price !== undefined) {
               <p><strong>My purchase cost:</strong> {{ plant.purchase_price | currency:'INR':'symbol-narrow':'1.0-0' }}</p>
             }

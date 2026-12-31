@@ -1,4 +1,11 @@
 <nav class="navbar sticky-top navbar-light verdant-header">
+  <div class="announcement-bar" aria-label="Store announcements">
+    <span>Handpicked indoor plants</span>
+    <span aria-hidden="true">•</span>
+    <span>Care guidance with every plant</span>
+    <span aria-hidden="true" class="announcement-extra">•</span>
+    <span class="announcement-extra">Savings shown on selected plants</span>
+  </div>
   <div class="container-fluid header-inner">
     <div class="header-brand-group">
       <button type="button" class="navbar-brand" aria-label="Verdant Market home" (click)="pageSelected.emit('home')">
@@ -25,9 +32,33 @@
       <span class="brand-tagline">Indoor plants, thoughtfully curated</span>
     </div>
 
+    <form class="header-search" role="search" (submit)="$event.preventDefault(); searchSubmitted.emit()">
+      <label class="visually-hidden" for="siteSearch">Search plants</label>
+      <input
+        id="siteSearch"
+        type="search"
+        placeholder="Search plants, care, collections…"
+        autocomplete="off"
+        [value]="searchQuery()"
+        (input)="searchChanged.emit(searchInput.value)"
+        #searchInput
+      />
+      <button type="submit" aria-label="Search">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+      </button>
+    </form>
+
     <div class="header-nav" aria-label="Primary">
       <button type="button" [class.active]="activePage() === 'home'" [attr.aria-current]="activePage() === 'home' ? 'page' : null" (click)="pageSelected.emit('home')">Home</button>
       <button type="button" [class.active]="activePage() === 'shop'" [attr.aria-current]="activePage() === 'shop' ? 'page' : null" (click)="pageSelected.emit('shop')">Shop</button>
+      <button type="button" class="header-icon-button" aria-label="Wishlist" (click)="wishlistRequested.emit()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19.5 12.6 12 20l-7.5-7.4A5.2 5.2 0 1 1 12 6.2a5.2 5.2 0 1 1 7.5 6.4Z" />
+        </svg>
+      </button>
       <button type="button" [class.active]="activePage() === 'bag'" [attr.aria-current]="activePage() === 'bag' ? 'page' : null" (click)="pageSelected.emit('bag')">
         Bag <span class="header-bag-count">{{ cartCount() }}</span>
       </button>

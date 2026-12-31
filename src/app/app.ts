@@ -22,7 +22,7 @@ import { compressImageFile } from './utils/image-compression';
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const TOAST_DURATION_MS = 3500;
 
-export type SortOption = 'newest' | 'oldest' | 'name-asc' | 'name-desc';
+export type SortOption = 'newest' | 'oldest' | 'name-asc' | 'name-desc' | 'price-asc' | 'price-desc' | 'discount-desc';
 export type CategoryFilter = 'all' | string;
 
 interface CartLine {
@@ -134,11 +134,25 @@ export class App implements OnInit {
   protected readonly orders = signal<StoreOrder[]>([]);
   protected readonly contactInquiries = signal<ContactInquiry[]>([]);
   protected readonly cart = signal<CartLine[]>([]);
+  protected readonly detailQuantity = signal(1);
+  protected readonly pincode = signal('');
+  protected readonly pincodeMessage = signal<string | null>(null);
+  protected readonly recentlyViewedIds = signal<number[]>([]);
   protected readonly cartCount = computed(() => this.cart().reduce((sum, line) => sum + line.quantity, 0));
   protected readonly cartTotal = computed(() => this.cart().reduce((sum, line) => {
     const plant = this.plants().find((item) => item.id === line.plantId);
     return sum + (plant?.retail_price || 0) * line.quantity;
   }, 0));
+  protected readonly cartSavings = computed(() => this.cart().reduce((sum, line) => {
+    const plant = this.plants().find((item) => item.id === line.plantId);
+    const comparePrice = plant?.compare_at_price || plant?.retail_price || 0;
+    return sum + Math.max(0, comparePrice - (plant?.retail_price || 0)) * line.quantity;
+  }, 0));
+  protected readonly recentlyViewedPlants = computed(() =>
+    this.recentlyViewedIds()
+      .map((id) => this.plants().find((plant) => plant.id === id))
+      .filter((plant): plant is Plant => plant !== undefined),
+  );
   protected readonly climate = signal<ClimateData | null>(null);
   protected readonly healthIssues = signal<HealthIssue[]>([]);
   protected readonly healthIssueLoading = signal(false);
@@ -158,6 +172,8 @@ export class App implements OnInit {
     collection: [''],
     purchase_price: [''],
     retail_price: [''],
+    compare_at_price: [''],
+    is_bestseller: [false],
     stock_quantity: ['0'],
     purchase_date: [''],
     location: [''],
@@ -207,6 +223,18 @@ export class App implements OnInit {
     'all',
     ...new Set(this.plants().map((plant) => plant.collection || 'Unsorted')),
   ]);
+  protected readonly categoryTiles = computed(() =>
+    this.availableCategories()
+      .slice(1)
+      .map((category) => {
+        const matching = this.plants().filter((plant) => (plant.category || 'Other') === category);
+        return {
+          category,
+          count: matching.length,
+          image: matching.find((plant) => plant.product_image)?.product_image ?? null,
+        };
+      }),
+  );
   protected readonly overduePlants = computed(() => {
     const today = new Date().toISOString().slice(0, 10);
     return this.plants().filter((plant) =>
@@ -236,6 +264,8 @@ export class App implements OnInit {
           (plant.tags || []).some((tag) => tag.toLowerCase().includes(query)) ||
           plant.product_name.toLowerCase().includes(query) ||
           (plant.scientific_name || '').toLowerCase().includes(query) ||
+          (plant.light_requirement || '').toLowerCase().includes(query) ||
+          (plant.watering_frequency || '').toLowerCase().includes(query) ||
           (plant.location || '').toLowerCase().includes(query) ||
           (plant.collection || '').toLowerCase().includes(query) ||
           (plant.health_notes || '').toLowerCase().includes(query)
@@ -274,6 +304,19 @@ export class App implements OnInit {
         return favoritesFiltered.sort((a, b) => a.product_name.localeCompare(b.product_name));
       case 'name-desc':
         return favoritesFiltered.sort((a, b) => b.product_name.localeCompare(a.product_name));
+      case 'price-asc':
+        return favoritesFiltered.sort((a, b) => (a.retail_price || 0) - (b.retail_price || 0));
+      case 'price-desc':
+        return favoritesFiltered.sort((a, b) => (b.retail_price || 0) - (a.retail_price || 0));
+      case 'discount-desc':
+        return favoritesFiltered.sort((a, b) => {
+          const discount = (plant: Plant) => {
+            const retail = plant.retail_price || 0;
+            const compare = plant.compare_at_price || retail;
+            return retail > 0 && compare > retail ? (compare - retail) / compare : 0;
+          };
+          return discount(b) - discount(a);
+        });
       case 'newest':
       default:
         return favoritesFiltered;
@@ -345,6 +388,26 @@ export class App implements OnInit {
       }
       window.scrollTo(0, 0);
     }
+  }
+
+  showWishlist(): void {
+    this.favoritesOnly.set(true);
+    this.showPage('shop');
+  }
+
+  shopCategory(category: string): void {
+    this.favoritesOnly.set(false);
+    this.onCategoryChange(category);
+    this.showPage('shop');
+  }
+
+  checkPincode(): void {
+    const pin = this.pincode().trim();
+    this.pincodeMessage.set(
+      /^[1-9][0-9]{5}$/.test(pin)
+        ? `PIN ${pin} noted. Delivery slots will be confirmed once checkout is activated.`
+        : 'Enter a valid 6-digit Indian PIN code.',
+    );
   }
 
   private pageFromHash(): HeaderPage {
@@ -671,6 +734,12 @@ export class App implements OnInit {
     }
     const savedCart = JSON.parse(window.localStorage.getItem('verdant-market-cart') || '[]');
     this.cart.set(Array.isArray(savedCart) ? savedCart : []);
+    const savedRecentlyViewed = JSON.parse(window.localStorage.getItem('verdant-market-recently-viewed') || '[]');
+    this.recentlyViewedIds.set(
+      Array.isArray(savedRecentlyViewed)
+        ? savedRecentlyViewed.filter((id): id is number => typeof id === 'number').slice(0, 6)
+        : [],
+    );
     const savedFavorites = JSON.parse(window.localStorage.getItem('ev-gardens-favorites') || '[]');
     this.favoriteIds.set(new Set(Array.isArray(savedFavorites) ? savedFavorites : []));
     const isDark = window.localStorage.getItem('ev-gardens-dark-mode') === 'true';
@@ -716,7 +785,7 @@ export class App implements OnInit {
   }
 
   onSortChange(value: string): void {
-    const allowed: SortOption[] = ['newest', 'oldest', 'name-asc', 'name-desc'];
+    const allowed: SortOption[] = ['newest', 'oldest', 'name-asc', 'name-desc', 'price-asc', 'price-desc', 'discount-desc'];
     if (allowed.includes(value as SortOption)) {
       this.sortBy.set(value as SortOption);
     }
@@ -834,28 +903,29 @@ export class App implements OnInit {
     return this.plants().find((plant) => plant.id === plantId);
   }
 
-  addToCart(plant: Plant): void {
+  addToCart(plant: Plant, quantity = 1): void {
     if (plant.id === undefined || !plant.retail_price || plant.retail_price <= 0) {
       this.showToast('This plant is not currently priced for sale.', 'danger');
       return;
     }
+    const qty = Math.max(1, Math.floor(quantity) || 1);
     const existingQuantity = this.cart().find((line) => line.plantId === plant.id)?.quantity || 0;
-    if (existingQuantity >= (plant.stock_quantity || 0)) {
-      this.showToast('This plant is currently out of stock.', 'danger');
+    if (existingQuantity + qty > (plant.stock_quantity || 0)) {
+      this.showToast(`Only ${plant.stock_quantity || 0} in stock for this plant.`, 'danger');
       return;
     }
     this.cart.update((lines) => {
       const existing = lines.find((line) => line.plantId === plant.id);
       return existing
-        ? lines.map((line) => line.plantId === plant.id ? { ...line, quantity: line.quantity + 1 } : line)
-        : [...lines, { plantId: plant.id!, quantity: 1 }];
+        ? lines.map((line) => line.plantId === plant.id ? { ...line, quantity: line.quantity + qty } : line)
+        : [...lines, { plantId: plant.id!, quantity: qty }];
     });
     this.persistCart();
     this.cartOpen.set(true);
     this.checkoutOpen.set(false);
     this.showPage('bag');
     queueMicrotask(() => document.getElementById('shoppingBagPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
-    this.showToast(`${plant.product_name} added to your bag.`, 'success');
+    this.showToast(qty > 1 ? `${qty} × ${plant.product_name} added to your bag.` : `${plant.product_name} added to your bag.`, 'success');
   }
 
   changeCartQuantity(plantId: number, delta: number): void {
@@ -1008,6 +1078,15 @@ export class App implements OnInit {
 
   openDetails(plant: Plant): void {
     this.selectedPlant.set(plant);
+    this.detailQuantity.set(1);
+    this.pincode.set('');
+    this.pincodeMessage.set(null);
+    if (plant.id !== undefined) {
+      this.recentlyViewedIds.update((ids) => [plant.id!, ...ids.filter((id) => id !== plant.id)].slice(0, 6));
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('verdant-market-recently-viewed', JSON.stringify(this.recentlyViewedIds()));
+      }
+    }
   }
 
   closeDetails(): void {
@@ -1044,6 +1123,8 @@ export class App implements OnInit {
       this.plantForm.controls.collection.setValue(plant.collection || '');
       this.plantForm.controls.purchase_price.setValue(plant.purchase_price?.toString() || '');
       this.plantForm.controls.retail_price.setValue(plant.retail_price?.toString() || '');
+      this.plantForm.controls.compare_at_price.setValue(plant.compare_at_price?.toString() || '');
+      this.plantForm.controls.is_bestseller.setValue(plant.is_bestseller || false);
       this.plantForm.controls.stock_quantity.setValue((plant.stock_quantity ?? 0).toString());
       this.plantForm.controls.purchase_date.setValue(plant.purchase_date || '');
       this.plantForm.controls.location.setValue(plant.location || '');
@@ -1175,6 +1256,8 @@ export class App implements OnInit {
       'health_notes',
       'collection',
       'retail_price',
+      'compare_at_price',
+      'is_bestseller',
       'stock_quantity',
       'product_image',
     ];
@@ -1222,6 +1305,8 @@ export class App implements OnInit {
       health_notes: row['health_notes']?.trim() || '',
           collection: row['collection']?.trim() || '',
           retail_price: row['retail_price']?.trim() ? Number(row['retail_price']) : null,
+          compare_at_price: row['compare_at_price']?.trim() ? Number(row['compare_at_price']) : null,
+          is_bestseller: ['true', '1', 'yes'].includes((row['is_bestseller'] || '').trim().toLowerCase()),
           stock_quantity: Number(row['stock_quantity']) || 0,
         };
         const existingId = Number(row['id']);
@@ -1370,6 +1455,8 @@ export class App implements OnInit {
       collection: this.plantForm.controls.collection.value.trim(),
       purchase_price: this.plantForm.controls.purchase_price.value ? Number(this.plantForm.controls.purchase_price.value) : null,
       retail_price: this.plantForm.controls.retail_price.value ? Number(this.plantForm.controls.retail_price.value) : null,
+      compare_at_price: this.plantForm.controls.compare_at_price.value ? Number(this.plantForm.controls.compare_at_price.value) : null,
+      is_bestseller: this.plantForm.controls.is_bestseller.value,
       stock_quantity: Number(this.plantForm.controls.stock_quantity.value) || 0,
       purchase_date: this.plantForm.controls.purchase_date.value || null,
       location: this.plantForm.controls.location.value.trim(),
@@ -1396,6 +1483,8 @@ export class App implements OnInit {
            collection: this.plantForm.controls.collection.value.trim(),
            purchase_price: this.plantForm.controls.purchase_price.value ? Number(this.plantForm.controls.purchase_price.value) : null,
       retail_price: this.plantForm.controls.retail_price.value ? Number(this.plantForm.controls.retail_price.value) : null,
+      compare_at_price: this.plantForm.controls.compare_at_price.value ? Number(this.plantForm.controls.compare_at_price.value) : null,
+      is_bestseller: this.plantForm.controls.is_bestseller.value,
       stock_quantity: Number(this.plantForm.controls.stock_quantity.value) || 0,
            purchase_date: this.plantForm.controls.purchase_date.value || null,
            location: this.plantForm.controls.location.value.trim(),
@@ -1547,6 +1636,10 @@ export class App implements OnInit {
       watering_frequency: '',
       description: '',
       next_watering_date: '',
+      retail_price: '',
+      compare_at_price: '',
+      is_bestseller: false,
+      stock_quantity: '0',
     });
   }
 

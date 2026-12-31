@@ -16,6 +16,8 @@ export interface Plant {
   public_share_token?: string | null;
   purchase_price?: number | null;
   retail_price?: number | null;
+  compare_at_price?: number | null;
+  is_bestseller?: boolean;
   stock_quantity?: number;
   purchase_date?: string | null;
   location?: string;
