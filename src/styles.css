@@ -75,6 +75,12 @@ body.dark-mode .container-fluid .filter-sidebar .form-control {
   color: #e8f0ea;
 }
 
+body.dark-mode .container-fluid .sort-control select {
+  border-color: #526457;
+  background-color: #1d2821;
+  color: #e8f0ea;
+}
+
 body.dark-mode .marketplace-hero {
   color: #e8f0ea;
 }
