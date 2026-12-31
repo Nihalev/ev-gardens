@@ -30,7 +30,7 @@
     <div class="store-price-row" aria-label="Store price">
       @if (hasRetailPrice()) {
         <span class="store-price">{{ plant().retail_price | currency:'INR':'symbol-narrow':'1.0-0' }}</span>
-        <span class="small text-secondary">incl. taxes</span>
+        <span class="small text-secondary">retail price</span>
       } @else {
         <span class="small text-secondary">Price coming soon</span>
       }
