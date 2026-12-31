@@ -8,6 +8,8 @@ body {
     sans-serif;
   background: #fbfaf6;
   color: #203328;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 body.dark-mode {
@@ -45,20 +47,11 @@ body.dark-mode .modal-content {
 }
 
 body.dark-mode .toolbar,
-body.dark-mode .care-calendar,
-body.dark-mode .calendar-day {
+body.dark-mode .shopping-bag,
+body.dark-mode .checkout-panel {
   background: #1d2821;
   border-color: #405247;
-}
-
-body.dark-mode .calendar-day.has-care {
-  background: #223629;
-  border-color: #678c70;
-}
-
-body.dark-mode .calendar-plant {
-  background: #304a37;
-  color: #d8eddd;
+  color: #e8f0ea;
 }
 
 body.dark-mode .admin-panel {
@@ -67,15 +60,44 @@ body.dark-mode .admin-panel {
 }
 
 body.dark-mode .filter-sidebar {
-  background: transparent;
+  background: #1d2821;
+  border-color: #405247;
 }
 
 body.dark-mode .marketplace-hero {
   color: #e8f0ea;
 }
 
-body.dark-mode .catalog-heading h2 {
+body.dark-mode .marketplace-hero-art {
+  background: linear-gradient(155deg, #33463a 0%, #24382d 55%, #18251e 100%);
+}
+
+body.dark-mode .marketplace-hero-art::after {
+  background: linear-gradient(90deg, rgba(24, 32, 27, 0.96) 0%, rgba(24, 32, 27, 0.25) 45%, transparent 100%);
+}
+
+body.dark-mode .marketplace-eyebrow {
+  color: #a9c3a5;
+}
+
+body.dark-mode .catalog-heading h2,
+body.dark-mode .featured-heading h2,
+body.dark-mode .contact-intro h2,
+body.dark-mode .checkout-panel-heading h2,
+body.dark-mode .filter-heading h2 {
   color: #e8f0ea;
+}
+
+body.dark-mode .contact-panel {
+  border-color: #405247;
+  background: linear-gradient(135deg, #223128 0%, #1a261f 100%);
+  color: #e8f0ea;
+}
+
+body.dark-mode .form-control::placeholder,
+body.dark-mode .form-select::placeholder {
+  color: #a7b8a8;
+  opacity: 0.85;
 }
 
 .btn,
@@ -91,4 +113,77 @@ body.dark-mode .catalog-heading h2 {
 .btn:focus-visible {
   box-shadow: 0 0 0 0.22rem rgba(72, 137, 91, 0.18);
   border-color: #72a380;
+}
+
+::selection {
+  background: #cfe0c8;
+  color: #1f3d29;
+}
+
+.btn {
+  border-radius: 0.75rem;
+  font-weight: 600;
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+}
+
+.btn-success {
+  border-color: #2f6b45;
+  background: #356f4b;
+}
+
+.btn-success:hover,
+.btn-success:focus-visible {
+  border-color: #28573a;
+  background: #28573a;
+}
+
+.btn-dark {
+  border-color: #203d2c;
+  background: #27452f;
+}
+
+.btn-dark:hover,
+.btn-dark:focus-visible {
+  border-color: #315d42;
+  background: #315d42;
+}
+
+.btn-outline-info {
+  border-color: #9db8a2;
+  color: #315d42;
+}
+
+.btn-outline-info:hover,
+.btn-outline-info:focus-visible {
+  border-color: #315d42;
+  background: #eef4e9;
+  color: #1f3d29;
+}
+
+body.dark-mode .btn-outline-info {
+  border-color: #5f7a66;
+  color: #cfe3d2;
+}
+
+body.dark-mode .btn-outline-info:hover,
+body.dark-mode .btn-outline-info:focus-visible {
+  background: #304a37;
+  color: #eef7ef;
+}
+
+.form-control,
+.form-select {
+  border-color: #dedacd;
+  border-radius: 0.7rem;
+}
+
+.form-control::placeholder {
+  color: #9a9587;
+}
+
+.alert {
+  border-radius: 0.9rem;
 }

@@ -28,10 +28,11 @@ main {
 .marketplace-hero h1 {
   max-width: 650px;
   margin: 0.45rem 0 0.75rem;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
   font-size: clamp(2.4rem, 6vw, 4.8rem);
+  font-weight: 600;
   line-height: 0.98;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
 }
 
 .marketplace-hero p:last-child {
@@ -56,7 +57,8 @@ main {
   align-self: stretch;
   overflow: hidden;
   border-radius: 46% 46% 1rem 1rem;
-  background: #e8ede2;
+  background: linear-gradient(155deg, #dce8d8 0%, #aebfa3 48%, #5f7d5f 100%);
+  box-shadow: 0 22px 48px rgba(39, 69, 45, 0.16);
 }
 
 .marketplace-hero-art::after {
@@ -73,6 +75,7 @@ main {
   inset: 0;
   object-fit: cover;
   object-position: center;
+  filter: saturate(1.08) contrast(1.03);
 }
 
 .toolbar {
@@ -81,9 +84,11 @@ main {
   gap: 0.8rem;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 0;
-  border-top: 1px solid #eae8df;
-  border-bottom: 1px solid #eae8df;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #eae8df;
+  border-radius: 1rem;
+  background: rgba(255, 254, 250, 0.88);
+  box-shadow: 0 8px 24px rgba(45, 66, 48, 0.05);
 }
 
 .toolbar-controls {
@@ -131,7 +136,11 @@ main {
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
-  padding: 0.2rem 0.5rem 1rem 0;
+  padding: 1.05rem;
+  border: 1px solid #eae7dc;
+  border-radius: 1rem;
+  background: rgba(255, 254, 250, 0.92);
+  box-shadow: 0 10px 26px rgba(45, 66, 48, 0.05);
 }
 
 .filter-heading {
@@ -143,7 +152,7 @@ main {
 
 .filter-heading h2 {
   margin: 0;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
   font-size: 1.35rem;
 }
 
@@ -210,8 +219,10 @@ main {
 .catalog-heading h2 {
   margin: 0.2rem 0;
   color: #24372b;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
   font-size: clamp(1.8rem, 3vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .catalog-heading p:last-child {
@@ -246,8 +257,10 @@ main {
 .featured-heading h2 {
   margin: 0.2rem 0;
   color: #24372b;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
   font-size: clamp(1.8rem, 3vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .featured-heading p:last-child {
@@ -288,36 +301,15 @@ main {
   box-shadow: 0 12px 28px rgba(43, 68, 47, 0.06);
 }
 
-.bag-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  border-color: #3c5745;
-  border-radius: 0.75rem;
-  font-weight: 700;
-}
-
-.bag-count {
-  display: inline-grid;
-  min-width: 1.45rem;
-  height: 1.45rem;
-  place-items: center;
-  padding: 0 0.25rem;
-  border-radius: 50%;
-  background: #294b36;
-  color: #fff;
-  font-size: 0.75rem;
-}
-
 .shopping-bag,
 .checkout-panel {
-  max-width: 740px;
+  max-width: 760px;
   margin: 1.5rem auto 0;
-  padding: clamp(1rem, 3vw, 1.6rem);
+  padding: clamp(1.1rem, 3vw, 1.8rem);
   border: 1px solid #e5e1d7;
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   background: #fffefa;
-  box-shadow: 0 18px 42px rgba(35, 54, 39, 0.12);
+  box-shadow: 0 22px 48px rgba(35, 54, 39, 0.13);
 }
 
 .bag-line {
@@ -361,12 +353,12 @@ main {
 
 .checkout-panel-heading h2 {
   margin: 0.25rem 0 0;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
 }
 
 .checkout-total {
   color: #23442f;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
   font-size: 1.7rem;
   font-weight: 700;
 }
@@ -393,13 +385,15 @@ main {
   grid-template-columns: minmax(220px, 0.75fr) minmax(0, 1.25fr);
   gap: 2rem;
   padding: clamp(1.2rem, 4vw, 2.5rem);
-  border-radius: 1.15rem;
-  background: #e9eee4;
+  border: 1px solid #dfe7d8;
+  border-radius: 1.25rem;
+  background: linear-gradient(135deg, #eef3e7 0%, #e2ebda 100%);
+  box-shadow: 0 16px 36px rgba(45, 66, 48, 0.07);
 }
 
 .contact-intro h2 {
   margin: 0.3rem 0 0.6rem;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
   font-size: 2rem;
 }
 
@@ -412,15 +406,6 @@ main {
 .contact-form textarea,
 .contact-form button,
 .contact-form p { grid-column: 1 / -1; }
-
-.marketplace-eyebrow {
-  margin: 0;
-  color: #65795e;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
 
 .preview-image {
   max-height: 220px;
