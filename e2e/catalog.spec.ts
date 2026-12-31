@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 test('public catalog shows sign-in gate for management actions', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
-  await page.getByRole('button', { name: 'Add Plant' }).click();
+  await expect(page.getByRole('button', { name: 'Add Plant' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in to manage plants' })).toBeVisible();
 });
 
