@@ -16,7 +16,9 @@
   <div class="card-body d-flex flex-column gap-3">
     <h2 class="card-title name mb-0">{{ plant().product_name | titlecase }}</h2>
     <span class="badge text-bg-success align-self-start">{{ plant().category || 'Other' }}</span>
-    <span class="badge text-bg-light align-self-start">{{ plant().inventory_status || 'owned' }}</span>
+    <span class="badge align-self-start" [class.text-bg-success]="(plant().stock_quantity || 0) > 0" [class.text-bg-secondary]="(plant().stock_quantity || 0) <= 0">
+      @if ((plant().stock_quantity || 0) > 0) { {{ plant().stock_quantity }} in stock } @else { Sold out }
+    </span>
     @if (plant().tags?.length) {
       <div class="d-flex flex-wrap gap-1">
         @for (tag of plant().tags; track tag) {

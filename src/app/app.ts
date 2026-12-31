@@ -15,7 +15,7 @@ import { Header } from './header/header';
 import { Plant } from './models/plant.model';
 import { PlantCard } from './plant-card/plant-card';
 import { firstValueFrom } from 'rxjs';
-import { AuditLog, CareStats, ClimateData, HealthIssue, HealthEntry, IdentificationSuggestion, PlantService } from './services/plant.service';
+import { AuditLog, CareStats, CheckoutRequest, CheckoutSession, ClimateData, HealthIssue, HealthEntry, IdentificationSuggestion, PlantService, StoreOrder } from './services/plant.service';
 import { AuthService } from './services/auth.service';
 import { compressImageFile } from './utils/image-compression';
 
@@ -103,6 +103,9 @@ export class App implements OnInit {
   protected readonly auditLogs = signal<AuditLog[]>([]);
   protected readonly auditLoading = signal(false);
   protected readonly inventoryFilter = signal('all');
+  protected readonly availabilityFilter = signal<'all' | 'in-stock' | 'out-of-stock'>('all');
+  protected readonly priceMin = signal<number | null>(null);
+  protected readonly priceMax = signal<number | null>(null);
   protected readonly collectionFilter = signal('all');
   protected readonly careStats = signal<CareStats | null>(null);
   protected readonly healthEntries = signal<HealthEntry[]>([]);
@@ -122,6 +125,12 @@ export class App implements OnInit {
   protected readonly teamInviteEmail = signal('');
   protected readonly teamInviteRole = signal<'viewer' | 'editor'>('viewer');
   protected readonly cartOpen = signal(false);
+  protected readonly checkoutOpen = signal(false);
+  protected readonly checkoutBusy = signal(false);
+  protected readonly checkoutError = signal<string | null>(null);
+  protected readonly contactBusy = signal(false);
+  protected readonly contactSent = signal(false);
+  protected readonly orders = signal<StoreOrder[]>([]);
   protected readonly cart = signal<CartLine[]>([]);
   protected readonly cartCount = computed(() => this.cart().reduce((sum, line) => sum + line.quantity, 0));
   protected readonly cartTotal = computed(() => this.cart().reduce((sum, line) => {
@@ -147,6 +156,7 @@ export class App implements OnInit {
     collection: [''],
     purchase_price: [''],
     retail_price: [''],
+    stock_quantity: ['0'],
     purchase_date: [''],
     location: [''],
     supplier_url: [''],
@@ -157,6 +167,25 @@ export class App implements OnInit {
   protected readonly authForm = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
+  });
+
+  protected readonly checkoutForm = this.fb.group({
+    customer_name: ['', Validators.required],
+    customer_email: ['', [Validators.required, Validators.email]],
+    customer_phone: ['', Validators.required],
+    line1: ['', Validators.required],
+    line2: [''],
+    city: ['', Validators.required],
+    state: ['', Validators.required],
+    postal_code: ['', Validators.required],
+    country: ['India', Validators.required],
+  });
+
+  protected readonly contactForm = this.fb.group({
+    name: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    subject: ['', Validators.required],
+    message: ['', [Validators.required, Validators.maxLength(5000)]],
   });
 
   protected readonly categoryOptions = [
@@ -212,9 +241,20 @@ export class App implements OnInit {
     const inventory = this.inventoryFilter() === 'all'
       ? categoryFiltered
       : categoryFiltered.filter((plant) => (plant.inventory_status || 'owned') === this.inventoryFilter());
-    const collection = this.collectionFilter() === 'all'
+    const availability = this.availabilityFilter() === 'all'
       ? inventory
-      : inventory.filter((plant) => (plant.collection || 'Unsorted') === this.collectionFilter());
+      : inventory.filter((plant) => this.availabilityFilter() === 'in-stock'
+          ? (plant.stock_quantity || 0) > 0
+          : (plant.stock_quantity || 0) <= 0);
+    const minPrice = this.priceMin();
+    const maxPrice = this.priceMax();
+    const priceFiltered = availability.filter((plant) => {
+      const price = plant.retail_price ?? 0;
+      return (minPrice === null || price >= minPrice) && (maxPrice === null || price <= maxPrice);
+    });
+    const collection = this.collectionFilter() === 'all'
+      ? priceFiltered
+      : priceFiltered.filter((plant) => (plant.collection || 'Unsorted') === this.collectionFilter());
     const favoritesFiltered = this.favoritesOnly()
       ? collection.filter((plant) => plant.id !== undefined && this.isFavorite(plant.id))
       : collection;
@@ -625,6 +665,20 @@ export class App implements OnInit {
     this.inventoryFilter.set(value || 'all');
   }
 
+  onAvailabilityChange(value: string): void {
+    this.availabilityFilter.set(value === 'in-stock' || value === 'out-of-stock' ? value : 'all');
+  }
+
+  onPriceMinChange(value: string): void {
+    const parsed = Number(value);
+    this.priceMin.set(value && Number.isFinite(parsed) ? parsed : null);
+  }
+
+  onPriceMaxChange(value: string): void {
+    const parsed = Number(value);
+    this.priceMax.set(value && Number.isFinite(parsed) ? parsed : null);
+  }
+
   onCollectionChange(value: string): void {
     this.collectionFilter.set(value || 'all');
   }
@@ -710,6 +764,11 @@ export class App implements OnInit {
       this.showToast('This plant is not currently priced for sale.', 'danger');
       return;
     }
+    const existingQuantity = this.cart().find((line) => line.plantId === plant.id)?.quantity || 0;
+    if (existingQuantity >= (plant.stock_quantity || 0)) {
+      this.showToast('This plant is currently out of stock.', 'danger');
+      return;
+    }
     this.cart.update((lines) => {
       const existing = lines.find((line) => line.plantId === plant.id);
       return existing
@@ -721,9 +780,15 @@ export class App implements OnInit {
   }
 
   changeCartQuantity(plantId: number, delta: number): void {
+    const line = this.cart().find((item) => item.plantId === plantId);
+    const plant = this.cartPlant(plantId);
+    if (delta > 0 && line && plant && line.quantity >= (plant.stock_quantity || 0)) {
+      this.showToast('No more stock is available for this plant.', 'danger');
+      return;
+    }
     this.cart.update((lines) => lines
-      .map((line) => line.plantId === plantId ? { ...line, quantity: line.quantity + delta } : line)
-      .filter((line) => line.quantity > 0));
+      .map((item) => item.plantId === plantId ? { ...item, quantity: item.quantity + delta } : item)
+      .filter((item) => item.quantity > 0));
     this.persistCart();
   }
 
@@ -739,7 +804,110 @@ export class App implements OnInit {
   }
 
   checkoutUnavailable(): void {
-    this.showToast('Online checkout is not connected yet. Your bag is saved on this device.', 'danger');
+    this.checkoutOpen.set(true);
+    this.checkoutError.set(null);
+  }
+
+  submitCheckout(): void {
+    if (this.checkoutForm.invalid || this.cart().length === 0) {
+      this.checkoutForm.markAllAsTouched();
+      return;
+    }
+    const form = this.checkoutForm.getRawValue();
+    const payload: CheckoutRequest = {
+      customer_name: form.customer_name.trim(),
+      customer_email: form.customer_email.trim(),
+      customer_phone: form.customer_phone.trim(),
+      address: {
+        line1: form.line1.trim(),
+        line2: form.line2.trim(),
+        city: form.city.trim(),
+        state: form.state.trim(),
+        postal_code: form.postal_code.trim(),
+        country: form.country.trim(),
+      },
+      items: this.cart().map((line) => ({ plant_id: line.plantId, quantity: line.quantity })),
+    };
+    this.checkoutBusy.set(true);
+    this.checkoutError.set(null);
+    this.plantService.createCheckout(payload).subscribe({
+      next: (session) => {
+        this.checkoutBusy.set(false);
+        this.launchRazorpayCheckout(session);
+      },
+      error: (error) => {
+        this.checkoutBusy.set(false);
+        this.checkoutError.set(error.status === 503
+          ? 'Secure UPI checkout is not activated yet. Your bag is saved; please contact the shop to order.'
+          : error.error?.data || 'Could not start checkout. Please review your cart and try again.');
+      },
+    });
+  }
+
+  private launchRazorpayCheckout(session: CheckoutSession): void {
+    const openCheckout = () => {
+      const RazorpayConstructor = (window as unknown as { Razorpay?: new (options: Record<string, unknown>) => { open: () => void } }).Razorpay;
+      if (!RazorpayConstructor) {
+        this.checkoutError.set('Payment window could not load. Please try again.');
+        return;
+      }
+      const checkout = new RazorpayConstructor({
+        key: session.key_id,
+        amount: session.amount,
+        currency: session.currency,
+        name: 'Verdant Market',
+        description: 'Plant order',
+        order_id: session.gateway_order_id,
+        prefill: session.customer,
+        theme: { color: '#315d42' },
+        handler: (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+          this.plantService.verifyCheckout(response).subscribe({
+            next: () => {
+              this.cart.set([]);
+              this.persistCart();
+              this.checkoutOpen.set(false);
+              this.loadPlants();
+              this.showToast(`Order #${session.order_id} paid successfully.`, 'success');
+            },
+            error: () => this.checkoutError.set('Payment was submitted, but confirmation is pending. Contact support with order #' + session.order_id + '.'),
+          });
+        },
+      });
+      checkout.open();
+    };
+
+    if ((window as unknown as { Razorpay?: unknown }).Razorpay) {
+      openCheckout();
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = openCheckout;
+    script.onerror = () => this.checkoutError.set('Secure checkout could not load. Please try again.');
+    document.head.appendChild(script);
+  }
+
+  submitContact(): void {
+    if (this.contactForm.invalid) {
+      this.contactForm.markAllAsTouched();
+      return;
+    }
+    this.contactBusy.set(true);
+    this.plantService.sendContactInquiry(this.contactForm.getRawValue()).subscribe({
+      next: () => {
+        this.contactBusy.set(false);
+        this.contactSent.set(true);
+        this.contactForm.reset({ name: '', email: '', subject: '', message: '' });
+      },
+      error: () => this.contactBusy.set(false),
+    });
+  }
+
+  loadOrders(): void {
+    this.plantService.getOrders().subscribe({
+      next: (orders) => this.orders.set(orders),
+      error: () => this.showToast('Could not load orders.', 'danger'),
+    });
   }
 
   toggleDarkMode(): void {
@@ -789,6 +957,7 @@ export class App implements OnInit {
       this.plantForm.controls.collection.setValue(plant.collection || '');
       this.plantForm.controls.purchase_price.setValue(plant.purchase_price?.toString() || '');
       this.plantForm.controls.retail_price.setValue(plant.retail_price?.toString() || '');
+      this.plantForm.controls.stock_quantity.setValue((plant.stock_quantity ?? 0).toString());
       this.plantForm.controls.purchase_date.setValue(plant.purchase_date || '');
       this.plantForm.controls.location.setValue(plant.location || '');
       this.plantForm.controls.supplier_url.setValue(plant.supplier_url || '');
@@ -887,6 +1056,7 @@ export class App implements OnInit {
     this.adminPanelOpen.update((open) => !open);
     if (this.adminPanelOpen()) {
       this.loadAuditLogs();
+      this.loadOrders();
       this.plantService.getStats().subscribe({ next: (stats) => this.careStats.set(stats) });
     }
   }
@@ -920,6 +1090,7 @@ export class App implements OnInit {
       'health_notes',
       'collection',
       'retail_price',
+      'stock_quantity',
       'product_image',
     ];
     const rows = this.plants().map((plant) =>
@@ -966,6 +1137,7 @@ export class App implements OnInit {
       health_notes: row['health_notes']?.trim() || '',
           collection: row['collection']?.trim() || '',
           retail_price: row['retail_price']?.trim() ? Number(row['retail_price']) : null,
+          stock_quantity: Number(row['stock_quantity']) || 0,
         };
         const existingId = Number(row['id']);
         const saved = existingId
@@ -1113,6 +1285,7 @@ export class App implements OnInit {
       collection: this.plantForm.controls.collection.value.trim(),
       purchase_price: this.plantForm.controls.purchase_price.value ? Number(this.plantForm.controls.purchase_price.value) : null,
       retail_price: this.plantForm.controls.retail_price.value ? Number(this.plantForm.controls.retail_price.value) : null,
+      stock_quantity: Number(this.plantForm.controls.stock_quantity.value) || 0,
       purchase_date: this.plantForm.controls.purchase_date.value || null,
       location: this.plantForm.controls.location.value.trim(),
       supplier_url: this.plantForm.controls.supplier_url.value.trim(),
@@ -1138,6 +1311,7 @@ export class App implements OnInit {
            collection: this.plantForm.controls.collection.value.trim(),
            purchase_price: this.plantForm.controls.purchase_price.value ? Number(this.plantForm.controls.purchase_price.value) : null,
       retail_price: this.plantForm.controls.retail_price.value ? Number(this.plantForm.controls.retail_price.value) : null,
+      stock_quantity: Number(this.plantForm.controls.stock_quantity.value) || 0,
            purchase_date: this.plantForm.controls.purchase_date.value || null,
            location: this.plantForm.controls.location.value.trim(),
            supplier_url: this.plantForm.controls.supplier_url.value.trim(),

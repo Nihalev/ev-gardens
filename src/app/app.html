@@ -110,6 +110,19 @@
           <option value="available">Available</option>
           <option value="archived">Archived</option>
         </select>
+        <select
+          class="form-select availability-select"
+          aria-label="Filter by availability"
+          [value]="availabilityFilter()"
+          (change)="onAvailabilityChange(availabilitySelect.value)"
+          #availabilitySelect
+        >
+          <option value="all">Any availability</option>
+          <option value="in-stock">In stock</option>
+          <option value="out-of-stock">Sold out</option>
+        </select>
+        <input type="number" min="0" class="form-control price-filter" placeholder="Min ₹" aria-label="Minimum price in rupees" (input)="onPriceMinChange(priceMinInput.value)" #priceMinInput />
+        <input type="number" min="0" class="form-control price-filter" placeholder="Max ₹" aria-label="Maximum price in rupees" (input)="onPriceMaxChange(priceMaxInput.value)" #priceMaxInput />
         <input
           type="search"
           class="form-control search-input"
@@ -200,9 +213,41 @@
             <span>Subtotal</span>
             <strong>{{ cartTotal() | currency:'INR':'symbol-narrow':'1.0-0' }}</strong>
           </div>
-          <button type="button" class="btn btn-dark w-100" disabled aria-describedby="checkoutNotice">Checkout unavailable</button>
-          <p id="checkoutNotice" class="small text-secondary mt-2 mb-0">Online payment setup is pending. Your bag is saved on this device.</p>
+          <button type="button" class="btn btn-dark w-100" (click)="checkoutUnavailable()">Continue to checkout</button>
+          <p id="checkoutNotice" class="small text-secondary mt-2 mb-0">UPI checkout is being prepared. Your bag is saved on this device.</p>
         }
+      </section>
+    }
+
+    @if (checkoutOpen()) {
+      <section class="checkout-panel mt-3" aria-labelledby="checkoutTitle">
+        <div class="checkout-panel-heading">
+          <div>
+            <p class="marketplace-eyebrow">Secure order</p>
+            <h2 id="checkoutTitle" class="h3">Delivery details</h2>
+          </div>
+          <span class="checkout-total">{{ cartTotal() | currency:'INR':'symbol-narrow':'1.0-0' }}</span>
+        </div>
+        @if (checkoutError(); as checkoutMessage) {
+          <div class="alert alert-warning" role="alert">{{ checkoutMessage }}</div>
+        }
+        <form [formGroup]="checkoutForm" (ngSubmit)="submitCheckout()">
+          <div class="checkout-grid">
+            <div><label class="form-label" for="checkoutName">Full name</label><input id="checkoutName" class="form-control" formControlName="customer_name" autocomplete="name" required /></div>
+            <div><label class="form-label" for="checkoutEmail">Email</label><input id="checkoutEmail" type="email" class="form-control" formControlName="customer_email" autocomplete="email" required /></div>
+            <div><label class="form-label" for="checkoutPhone">Phone</label><input id="checkoutPhone" type="tel" class="form-control" formControlName="customer_phone" autocomplete="tel" required /></div>
+            <div><label class="form-label" for="checkoutAddress1">Address</label><input id="checkoutAddress1" class="form-control" formControlName="line1" autocomplete="address-line1" required /></div>
+            <div><label class="form-label" for="checkoutAddress2">Apartment / landmark (optional)</label><input id="checkoutAddress2" class="form-control" formControlName="line2" autocomplete="address-line2" /></div>
+            <div><label class="form-label" for="checkoutCity">City</label><input id="checkoutCity" class="form-control" formControlName="city" autocomplete="address-level2" required /></div>
+            <div><label class="form-label" for="checkoutState">State</label><input id="checkoutState" class="form-control" formControlName="state" autocomplete="address-level1" required /></div>
+            <div><label class="form-label" for="checkoutPostal">PIN code</label><input id="checkoutPostal" class="form-control" formControlName="postal_code" autocomplete="postal-code" required /></div>
+          </div>
+          <div class="payment-method-note"><strong>Payment</strong><span>UPI checkout will appear here once the store payment account is activated.</span></div>
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <button type="button" class="btn btn-outline-secondary" (click)="checkoutOpen.set(false)">Back to bag</button>
+            <button type="submit" class="btn btn-dark" [disabled]="checkoutBusy() || cartCount() === 0">{{ checkoutBusy() ? 'Preparing secure checkout…' : 'Continue to UPI payment' }}</button>
+          </div>
+        </form>
       </section>
     }
 
@@ -344,6 +389,27 @@
             </div>
           </section>
         }
+        <section class="mt-3" aria-labelledby="ordersTitle">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h3 id="ordersTitle" class="h6 mb-0">Recent orders</h3>
+            <button type="button" class="btn btn-sm btn-link" (click)="loadOrders()">Refresh orders</button>
+          </div>
+          @if (orders().length === 0) {
+            <p class="small text-secondary">No completed or pending checkout orders yet.</p>
+          } @else {
+            <div class="table-responsive">
+              <table class="table table-sm align-middle">
+                <caption class="visually-hidden">Recent customer orders</caption>
+                <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Total</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                  @for (order of orders(); track order.id) {
+                    <tr><td>#{{ order.id }}</td><td>{{ order.customer_name }}<br /><small>{{ order.customer_email }}</small></td><td>{{ order.total_amount | currency:'INR':'symbol-narrow':'1.0-0' }}</td><td><span class="badge text-bg-secondary">{{ order.status }}</span></td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
         <div class="mt-3">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <h3 class="h6 mb-0">Recent admin activity</h3>
@@ -425,6 +491,30 @@
             />
           }
         </div>
+      }
+    </section>
+
+    <section class="contact-panel mt-5" aria-labelledby="contactTitle">
+      <div class="contact-intro">
+        <p class="marketplace-eyebrow">We're here to help</p>
+        <h2 id="contactTitle">Get in touch</h2>
+        <p>Questions about a plant or an order? Send our garden team a note.</p>
+      </div>
+      @if (contactSent()) {
+        <p class="alert alert-success mb-0" role="status">Thanks — your message has been received.</p>
+      } @else {
+        <form class="contact-form" [formGroup]="contactForm" (ngSubmit)="submitContact()">
+          <label class="visually-hidden" for="contactName">Name</label>
+          <input id="contactName" class="form-control" placeholder="Your name" formControlName="name" required />
+          <label class="visually-hidden" for="contactEmail">Email</label>
+          <input id="contactEmail" type="email" class="form-control" placeholder="Email address" formControlName="email" required />
+          <label class="visually-hidden" for="contactSubject">Subject</label>
+          <input id="contactSubject" class="form-control" placeholder="Subject" formControlName="subject" required />
+          <label class="visually-hidden" for="contactMessage">Message</label>
+          <textarea id="contactMessage" class="form-control" rows="3" placeholder="How can we help?" formControlName="message" required></textarea>
+          <button type="submit" class="btn btn-dark" [disabled]="contactBusy()">{{ contactBusy() ? 'Sending…' : 'Send message' }}</button>
+          <p class="small text-secondary mb-0">Messages are saved for the Verdant Market team. Email replies require support inbox setup.</p>
+        </form>
       }
     </section>
   </main>
@@ -644,6 +734,10 @@
               <div class="col-md-4">
                 <label for="retailPrice" class="form-label">Store price (INR)</label>
                 <input id="retailPrice" type="number" min="0" step="1" class="form-control" formControlName="retail_price" />
+              </div>
+              <div class="col-md-4">
+                <label for="stockQuantity" class="form-label">Available quantity</label>
+                <input id="stockQuantity" type="number" min="0" step="1" class="form-control" formControlName="stock_quantity" />
               </div>
               <div class="col-md-4">
                 <label for="purchaseDate" class="form-label">Purchase date</label>

@@ -36,6 +36,34 @@ export interface IdentificationSuggestion {
   confidence: number;
 }
 
+export interface CheckoutRequest {
+  customer_name: string;
+  customer_email: string;
+  customer_phone: string;
+  address: { line1: string; line2?: string; city: string; state: string; postal_code: string; country: string };
+  items: Array<{ plant_id: number; quantity: number }>;
+}
+
+export interface CheckoutSession {
+  order_id: number;
+  gateway_order_id: string;
+  amount: number;
+  currency: 'INR';
+  key_id: string;
+  customer: { name: string; email: string; phone: string };
+}
+
+export interface StoreOrder {
+  id: number;
+  customer_name: string;
+  customer_email: string;
+  items: Array<{ plant_id: number; name: string; quantity: number; unit_price: string; line_total: string }>;
+  total_amount: string;
+  currency: string;
+  status: string;
+  created_at: string;
+}
+
 export interface ClimateData {
   location: { latitude: number; longitude: number };
   current: Record<string, number | null>;
@@ -122,6 +150,26 @@ export class PlantService {
 
   getHealthEntries(plantId: number): Observable<HealthEntry[]> {
     return this.http.get<ApiEnvelope<HealthEntry[]>>(`${this.baseUrl.replace('/item/', '')}/plant/${plantId}/health/`, { headers: this.authHeaders() }).pipe(map((r) => r.data));
+  }
+
+  createCheckout(payload: CheckoutRequest): Observable<CheckoutSession> {
+    const url = this.baseUrl.replace('/item/', '/checkout/');
+    return this.http.post<ApiEnvelope<CheckoutSession>>(url, payload).pipe(map((r) => r.data));
+  }
+
+  verifyCheckout(payload: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }): Observable<{ order_id: number; status: string }> {
+    const url = this.baseUrl.replace('/item/', '/checkout/verify/');
+    return this.http.post<ApiEnvelope<{ order_id: number; status: string }>>(url, payload).pipe(map((r) => r.data));
+  }
+
+  sendContactInquiry(payload: { name: string; email: string; subject: string; message: string }): Observable<{ id: number; message: string }> {
+    const url = this.baseUrl.replace('/item/', '/contact/');
+    return this.http.post<ApiEnvelope<{ id: number; message: string }>>(url, payload).pipe(map((r) => r.data));
+  }
+
+  getOrders(): Observable<StoreOrder[]> {
+    const url = this.baseUrl.replace('/item/', '/admin/orders/');
+    return this.http.get<ApiEnvelope<StoreOrder[]>>(url, { headers: this.authHeaders() }).pipe(map((r) => r.data));
   }
 
   sharePlant(plantId: number): Observable<{ token: string }> {
