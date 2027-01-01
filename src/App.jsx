@@ -111,7 +111,7 @@ const EXTRA = [
   { id: "soil-mix", name: "Organic Potting Soil Mix · 5 kg", sub: "Pre-mixed with coco peat & perlite", price: 299, mrp: 399, rating: 4.8, reviews: 512, img: "/images/cat-soils.jpg", cat: "Soils" },
   { id: "plant-food", name: "All-Purpose Plant Food · 250 ml", sub: "90-day fertilised, gentle feed", price: 199, mrp: 279, rating: 4.8, reviews: 340, img: "/images/cat-fertilisers.jpg", cat: "Fertilisers" },
   { id: "seed-kit", name: "Heirloom Seed Starter Kit", sub: "Season-ready seeds with a grow guide", price: 449, mrp: 599, rating: 4.9, reviews: 178, img: "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?q=80&w=800&auto=format&fit=crop", cat: "Seeds" },
-  { id: "tool-kit", name: "Verdant Garden Tool Kit", sub: "Trowel, cultivator & pruner set", price: 599, mrp: 799, rating: 4.8, reviews: 209, img: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?q=80&w=800&auto=format&fit=crop", cat: "Garden Tools" },
+  { id: "tool-kit", name: "Ev Garden Tool Kit", sub: "Trowel, cultivator & pruner set", price: 599, mrp: 799, rating: 4.8, reviews: 209, img: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?q=80&w=800&auto=format&fit=crop", cat: "Garden Tools" },
 ];
 
 const ALL_PRODUCTS = [...BUY4, ...EXTRA];
@@ -134,9 +134,9 @@ const STATEMENT = [
 const COMPARE_ROWS = [
   { title: "Plant quality", side: { t: "Poor health", n: "No quality checks", m: "x" }, mid: { t: "Green, healthy & bushy", pill: "3-step quality check", m: "check" }, other: { t: "Inconsistent", m: "tilde" } },
   { title: "Pests", side: { t: "Common issue", m: "x" }, mid: { t: "Pest-controlled", m: "check" }, other: { t: "Possible risk", m: "x" } },
-  { title: "Repotting", side: { t: "Requires repotting", n: "Pot may be missing", m: "x" }, mid: { t: "Not required", pill: "Comes in a Verdant pot", m: "check" }, other: { t: "Varies; not consistent", m: "tilde" } },
+  { title: "Repotting", side: { t: "Requires repotting", n: "Pot may be missing", m: "x" }, mid: { t: "Not required", pill: "Comes in an Ev Garden pot", m: "check" }, other: { t: "Varies; not consistent", m: "tilde" } },
   { title: "Soil", side: { t: "Standard soil", m: "x" }, mid: { t: "Pre-mixed", pill: "90-Day fertilised", m: "check" }, other: { t: "Standard soil", m: "x" } },
-  { title: "Growing conditions", side: { t: "Outsourced", m: "x" }, mid: { t: "Grown by experts on Verdant farms", m: "check" }, other: { t: "Outsourced", m: "x" } },
+  { title: "Growing conditions", side: { t: "Outsourced", m: "x" }, mid: { t: "Grown by experts on Ev Garden farms", m: "check" }, other: { t: "Outsourced", m: "x" } },
   { title: "After-sale help", side: { t: "None", m: "x" }, mid: { t: "Expert support", m: "check" }, other: { t: "None", m: "x" } },
   { title: "Guaranteed", side: { t: "No guarantee", m: "x" }, mid: { t: "Assured quality, 30 days replacement", m: "check" }, other: { t: "Conditional", m: "tilde" } },
   { title: "One-stop garden shop", side: { m: "x" }, mid: { m: "check" }, other: { m: "x" } },
@@ -165,9 +165,9 @@ const FOOTER_GROUPS = [
 /* ----------------------------- small UI ----------------------------- */
 function Logo({ footer = false }) {
   return (
-    <a className="logo" href="#top" aria-label="Verdant Market home">
+    <a className="logo" href="#top" aria-label="Ev Garden home">
       <span className="logo-sprout">{I.sprout(footer ? 34 : 24)}</span>
-      <span className="logo-word">verdant</span>
+      <span className="logo-word">ev garden</span>
     </a>
   );
 }
@@ -360,11 +360,11 @@ export default function App() {
         <div className="app-banner">
           <div className="app-banner-inner">
             <div>
-              <b>Download the Verdant App</b>
+              <b>Download the Ev Garden App</b>
               <span>Get Extra <em>₹50 OFF</em> on orders above ₹799</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <button className="app-banner-btn" onClick={() => showToast("The Verdant app is coming soon to your phone")}>Download Now {I.arrowR(15)}</button>
+              <button className="app-banner-btn" onClick={() => showToast("The Ev Garden app is coming soon to your phone")}>Download Now {I.arrowR(15)}</button>
               <button className="app-banner-close" aria-label="Dismiss app banner" onClick={() => setBannerOff(true)}>{I.close(16)}</button>
             </div>
           </div>
@@ -427,7 +427,7 @@ export default function App() {
         </section>
 
         {/* ===== yellow trust strip ===== */}
-        <section className="trust-strip" aria-label="Why shop with Verdant">
+        <section className="trust-strip" aria-label="Why shop with Ev Garden">
           <div className="trust-grid">
             {[
               { icon: I.tagBag(24), label: "90-Day Pre Fertilised Soil" },
@@ -532,7 +532,7 @@ export default function App() {
         </section>
 
         {/* ===== Comparison ===== */}
-        <h2 className="compare-heading">The Verdant difference</h2>
+        <h2 className="compare-heading">The Ev Garden difference</h2>
         <div className="compare-wrap">
           <div className="compare-scroll">
             <table className="compare">
@@ -540,7 +540,7 @@ export default function App() {
                 <tr>
                   <th className="row-title" style={{ background: "#efe7d8" }}><span className="sr-only">Criteria</span></th>
                   <th className="side">Local sellers</th>
-                  <th className="mid">Verdant</th>
+                  <th className="mid">Ev Garden</th>
                   <th className="side">Others</th>
                 </tr>
               </thead>
@@ -569,7 +569,7 @@ export default function App() {
 
         {/* ===== Garden services ===== */}
         <section id="services" className="services">
-          <h2>Garden services<br />by Verdant</h2>
+          <h2>Garden services<br />by Ev Garden</h2>
           <p>Our end-to-end Garden Services cover everything from botanical styling and landscape architecture to curated planters and more, all tailored to your vision and handled with zero hassle.</p>
           <button className="btn-deep" onClick={() => showToast("Garden services — our team will reach out right here soon")}>View all Garden Service</button>
         </section>
@@ -587,7 +587,7 @@ export default function App() {
         {/* ===== Quote band ===== */}
         <section className="quote-band">
           <p>Because that special connection to nature, once you feel it, it never really leaves you.</p>
-          <p>Welcome to Verdant, your one stop gardening shop! {I.leaf(18)}</p>
+          <p>Welcome to Ev Garden, your one stop gardening shop! {I.leaf(18)}</p>
         </section>
 
         {/* ===== Testimonials ===== */}
@@ -686,7 +686,7 @@ export default function App() {
           </div>
         </div>
 
-        <p className="footer-copy">© {new Date().getFullYear()} Verdant Market. Your bag is saved on this device — online checkout opens once payments are activated.</p>
+        <p className="footer-copy">© {new Date().getFullYear()} Ev Garden. Your bag is saved on this device — online checkout opens once payments are activated.</p>
       </footer>
 
       {/* ===== floating WhatsApp ===== */}
@@ -849,7 +849,7 @@ function RoundBadge({ cls, id }) {
       <svg className="spin-txt" viewBox="0 0 100 100" aria-hidden="true">
         <defs><path id={`circ-${id}`} d="M50,50 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0" /></defs>
         <text fontSize="10.5" fontWeight="700" fill="currentColor" letterSpacing="1.5">
-          <textPath href={`#circ-${id}`}>plants grow people • verdant market •</textPath>
+          <textPath href={`#circ-${id}`}>plants grow people • ev garden •</textPath>
         </text>
       </svg>
       <span className="badge-leaf">{I.leaf(24)}</span>
