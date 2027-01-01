@@ -1,49 +1,18 @@
 {
   "name": "ev-gardens",
   "version": "1.0.0",
+  "type": "module",
   "scripts": {
-    "ng": "ng",
-    "start": "ng serve",
-    "build": "ng build",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test",
-    "e2e": "playwright test",
-    "mobile:sync": "npm run build && npx cap sync",
-    "mobile:android": "npm run mobile:sync && npx cap open android",
-    "mobile:ios": "npm run mobile:sync && npx cap open ios",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   },
-  "engines": {
-    "node": ">=22.22.3"
-  },
-  "private": true,
-  "packageManager": "npm@12.2.2",
   "dependencies": {
-    "@angular/common": "^22.3.0",
-    "@angular/compiler": "^22.3.0",
-    "@angular/core": "^22.3.0",
-    "@angular/forms": "^22.3.0",
-    "@angular/platform-browser": "^22.3.0",
-    "@capacitor/android": "^8.7.2",
-    "@capacitor/core": "^8.7.2",
-    "@capacitor/ios": "^8.7.2",
-    "@sentry/angular": "^11.30.0",
-    "@supabase/supabase-js": "^2.121.0",
-    "bootstrap": "^5.3.9",
-    "rxjs": "~7.8.0",
-    "tslib": "^2.3.0"
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
   },
   "devDependencies": {
-    "@angular/build": "^22.3.2",
-    "@angular/cli": "^22.3.2",
-    "@angular/compiler-cli": "^22.3.0",
-    "@axe-core/playwright": "^4.14.1",
-    "@capacitor/cli": "^8.7.2",
-    "@playwright/test": "^1.66.1",
-    "jsdom": "^31.0.0",
-    "prettier": "^3.8.1",
-    "typescript": "~6.0.2",
-    "vitest": "^5.0.0"
+    "@vitejs/react": "^1.6.4",
+    "vite": "^5.2.0"
   }
 }

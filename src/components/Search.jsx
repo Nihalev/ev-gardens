@@ -1,0 +1,28 @@
+export function HeaderSearch() {
+  return (
+    <form class="header-search" role="search">
+      <label class="visually-hidden" for="siteSearch">Search plants</label>
+      <input
+        id="siteSearch"
+        type="search"
+        placeholder="Search plants, care, collections…"
+        autocomplete="off"
+      />
+      <button type="submit" aria-label="Search">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+      </button>
+    </form>
+  );
+}

@@ -1,0 +1,7 @@
+.app {
+  min-height: 100vh;
+  background: var(--light);
+  font-family: "Outfit", sans-serif;
+  color: var(--text-primary);
+  padding-bottom: 2rem;
+}

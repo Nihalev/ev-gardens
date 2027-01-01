@@ -1,13 +1,9 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "angular",
-  "installCommand": "npm ci",
+  "framework": "vite",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist/ev-gardens/browser",
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
-  ]
+  "outputDirectory": "dist",
+  "frameworksVersion": "latest",
+  "env": {
+    "NODE_VERSION": "18"
+  }
 }
