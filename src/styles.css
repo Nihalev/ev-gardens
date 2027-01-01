@@ -1,34 +1,46 @@
 /* ==========================================
-   Verdant Market - ugaoo.com EXACT Design Match
-   Color palette extracted from ugaoo.com
-   Font: Outfit
+   Verdant Market - ugaoo.com COMPLETE Design Match
+   Full color palette, typography, and design system
+   extracted from ugaoo.com
    ========================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Outfit:ital,wght@0,100..900;1,100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:ital,wght@0,100..900;1,100..900&family=Playfair+Display:wght@400;700&display=swap');
 
 /* ── ugaoo.com EXACT Color Palette ── */
 :root {
   --primary: #2c3e3d;
   --primary-dark: #1e2d2b;
+  --primary-darker: #152220;
   --accent: #6b8e5a;
   --accent-dark: #5a7a4a;
+  --accent-darker: #4a6a3d;
   --secondary: #2c3e3d;
   --success: #4caf50;
+  --info: #6c757d;
   --danger: #d32f2f;
+  --warning: #ffc107;
   --light: #f5f0eb;
   --light-alt: #faf9f7;
+  --light-very: #fafafa;
   --white: #ffffff;
   --card-bg: #fafafa;
   --card-bg-hover: #f5f0eb;
+  --card-bg-light: #fbfcf5;
+  --border: #e8e8e0;
+  --border-light: #f0e8e0;
+  --border-soft: #e0e0e0;
+  --bg-section: #fafafa;
+  --bg-light-section: #f9f9f9;
   --text-primary: #2c3e3d;
   --text-secondary: #666666;
   --text-muted: #999999;
   --text-light: #f5f0eb;
-  --border: #e8e8e0;
-  --border-light: #f0e8e0;
+  --text-caption: #666666;
+  --bg-hero: linear-gradient(135deg, #f5f0eb 0%, #f0e8e0 100%);
+  --bg-hero-mobile: #f5f0eb;
 }
 
-/* Font - Outfit (ugaa.com uses Outfit) */
+/* ── Font Import ── */
 body {
   font-family: 'Outfit', sans-serif;
   background: var(--light);
@@ -37,48 +49,865 @@ body {
   padding: 0;
 }
 
-/* Touch actions */
-html {
-  touch-action: manipulation;
-}
+/* ── Google Fonts ── */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:ital,wght@0,100..900;1,100..900&family=Playfair+Display:wght@400;700&display=swap');
 
-:where(a, button, summary, label, [role="button"], input, select) {
-  touch-action: manipulation;
-}
+/* ── Touch Actions ── */
+html { touch-action: manipulation; }
+:where(a, button, summary, label, [role="button"], input, select) { touch-action: manipulation; }
 
 /* ── Global Reset ── */
 * { box-sizing: border-box; }
 
 /* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #f0f0f0; }
+::-webkit-scrollbar-thumb { background: #d0d0d0; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #a0a0a0; }
 
-::-webkit-scrollbar-track {
-  background: #f0f0f0;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #d0d0d0;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #a0a0a0;
-}
-
-/* ├── Focus Visible ── */
+/* ── Focus Visible ── */
 *:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
+/* ── Reduced Motion ── */
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0s !important; }
+  .marquee-container { animation: none !important; }
+}
+
+/* ==========================================
+   HELPER CLASSES
+   ========================================== */
+
+/* Container */
+.container { max-width: 1200px; margin: 0 auto; padding: 0 1rem; }
+
+/* Section Padding */
+.section-padding { padding: 4rem 0; }
+.section-padding-small { padding: 2rem 0; }
+
+/* Section Heading Pattern (ugaa.com) */
+.section-heading {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.section-heading .eyebrow {
+  color: var(--accent);
+  font-size: 0.825rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-family: 'Outfit', sans-serif;
+  margin-bottom: 0.75rem;
+  display: inline-block;
+}
+
+.section-heading h2 {
+  color: var(--primary);
+  font-size: 2.5rem;
+  font-weight: 700;
+  font-family: 'Playfair Display', serif;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.section-heading p {
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  max-width: 600px;
+  margin: 1rem auto 0;
+  font-family: 'Outfit', sans-serif;
+}
+
+/* ==========================================
+   ANNOUNCEMENT BAR
+   ========================================== */
+
+.announcement-bar {
+  background: #fafafa;
+  border-bottom: 1px solid var(--border);
+  padding: 0.6rem 0;
+  font-size: 0.825rem;
+  overflow: hidden;
+  font-family: 'Outfit', sans-serif;
+  border-top: 4px solid var(--primary);
+}
+
+.announcement-bar .marquee-container {
+  display: flex;
+  animation: footerMarquee 50s linear infinite;
+  gap: 0;
+  align-items: center;
+}
+
+.announcement-bar .marquee-container span {
+  color: var(--text-primary);
+  margin-right: 0.75rem;
+  flex-shrink: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.825rem;
+}
+
+/* Marquee animation - ugaoo.com exact */
+@keyframes footerMarquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition-duration: 0s !important;
-    animation-duration: 0s !important;
-    animation-iteration-count: 1 !important;
+  .announcement-bar .marquee-container { animation: none; }
+  .announcement-bar .marquee-container span { display: inline-block; }
+}
+
+.announcement-bar span .announcement-extra {
+  color: var(--text-muted);
+  margin-left: 0.5rem;
+}
+
+/* ==========================================
+   NAVIGATION / HEADER
+   ========================================== */
+
+/* ugaoo.com EXACT Header */
+.verdant-header {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.04), 0 2px 4px rgba(0,0,0,0.02);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  transition: background 0.3s ease;
+}
+
+/* ugaoo.com: Sticky header with shadow */
+.verdant-header.scrolled {
+  background: var(--primary);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  border-color: var(--primary-dark);
+}
+
+.brand-text {
+  color: var(--primary);
+  font-family: 'Georgia', serif;
+  font-weight: 700;
+  font-size: 1.75rem;
+}
+
+.brand-tagline {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-family: 'Outfit', sans-serif;
+}
+
+/* ── ugaoo.com EXACT Navigation ── */
+
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 0;
+}
+
+.header-nav button {
+  padding: 0.5rem 0.875rem;
+  font-size: 0.825rem;
+  font-weight: 500;
+  font-family: 'Outfit', sans-serif;
+  color: var(--text-primary);
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.header-nav button:hover,
+.header-nav button:focus-visible {
+  color: var(--accent);
+  background: var(--card-bg-hover);
+  border-color: var(--border);
+}
+
+.header-nav button.active {
+  color: var(--accent);
+  background: var(--card-bg-hover);
+}
+
+/* ugaoo.com: Active button with bottom indicator */
+.header-nav button.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 3px;
+  width: 20px;
+  background: var(--primary);
+  border-radius: 2px;
+}
+
+/* ugaoo.com: Hover with subtle lift */
+.header-nav button:hover {
+  transform: translateY(-2px);
+}
+
+/* ugaoo.com: Focus state */
+.header-nav button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Bag count */
+.header-bag-count {
+  background: var(--danger);
+  color: var(--white);
+  border-radius: 9999px;
+  padding: 0 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  min-width: 20px;
+  text-align: center;
+  margin-left: 0.5rem;
+}
+
+/* ── ugaoo.com EXACT Buttons ── */
+
+/* Primary CTA button */
+.btn {
+  padding: 0.6rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-family: 'Outfit', sans-serif;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Primary */
+.btn-primary {
+  color: var(--white);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  box-shadow: 0 4px 12px rgba(44, 62, 61, 0.3);
+  transform: translateY(-1px);
+}
+
+/* Secondary */
+.btn-secondary {
+  color: var(--primary);
+  background: transparent;
+  border-color: var(--primary);
+}
+
+.btn-secondary:hover {
+  background: var(--card-bg-hover);
+  border-color: var(--primary);
+}
+
+/* Outline */
+.btn-outline {
+  color: var(--primary);
+  background: transparent;
+  border: 1px solid var(--primary);
+}
+
+.btn-outline:hover {
+  background: var(--primary);
+  color: var(--white);
+}
+
+/* Danger */
+.btn-danger {
+  color: var(--white);
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.btn-danger:hover {
+  background: #b71f1f;
+  border-color: #b71f1f;
+}
+
+/* Ghost */
+.btn-ghost {
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+}
+
+.btn-ghost:hover {
+  color: var(--primary);
+}
+
+/• Auth buttons (ugaa.com style) */
+.btn-header-auth {
+  color: var(--primary);
+  background: transparent;
+  border: 1px solid var(--border);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+.btn-header-auth:hover {
+  background: var(--primary);
+  color: var(--white);
+}
+
+.btn-header-cta {
+  color: var(--white);
+  background: var(--primary);
+  border-color: var(--primary);
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+.btn-header-cta:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+
+/* ── ugaoo.com EXACT Header Search ── */
+
+.header-search {
+  background: #fafafa;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.5rem;
+  margin: 0 1rem;
+}
+
+.header-search input {
+  border: none;
+  padding: 0.5rem 1rem;
+  font-size: 0.925rem;
+  font-family: 'Outfit', sans-serif;
+  width: 100%;
+  outline: none;
+  background: transparent;
+}
+
+.header-search input::placeholder {
+  color: var(--text-muted);
+  font-family: 'Outfit', sans-serif;
+}
+
+.header-search button {
+  border: none;
+  padding: 0 1rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.header-search button svg {
+  width: 18px;
+  height: 18px;
+  color: var(--text-secondary);
+}
+
+/* ── Mobile Nav Toggle ── */
+
+.mobile-nav-toggle {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0.5rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.mobile-nav-toggle span {
+  width: 25px;
+  height: 3px;
+  background: var(--text-primary);
+  transition: 0.3s;
+}
+
+@media (max-width: 768px) {
+  .mobile-nav-toggle {
+    display: flex;
+  }
+
+  .header-nav {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--white);
+    border-top: 1px solid var(--border);
+    flex-direction: column;
+    padding: 1rem;
+    gap: 1rem;
+    display: none;
+  }
+
+  .header-nav.active {
+    display: flex;
+  }
+
+  .header-nav button {
+    width: 100%;
+    padding: 0.75rem;
+    text-align: center;
+  }
+
+  .header-bag-count {
+    margin: 0.5rem auto 0;
+    display: block;
   }
 }
+
+/* Dark mode */
+@media (prefers-color-scheme: dark) {
+  .verdant-header {
+    background: var(--primary);
+    border-color: var(--primary-dark);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+
+  .verdant-header.scrolled {
+    background: var(--primary-darker);
+  }
+
+  .brand-text {
+    color: var(--white);
+  }
+
+  .brand-tagline {
+    color: #a0a8a0;
+  }
+
+  .header-nav button {
+    color: var(--white);
+  }
+
+  .header-nav button:hover {
+    color: var(--accent);
+    background: var(--primary-darker);
+  }
+
+  .header-nav button.active {
+    background: var(--primary-darker);
+  }
+
+  .header-search {
+    background: var(--primary-darker);
+    border-color: var(--primary-dark);
+  }
+
+  .header-search input {
+    background: var(--primary-darker);
+    color: var(--white);
+  }
+
+  .header-search input::placeholder {
+    color: #a0a8a0;
+  }
+
+  .header-bag-count {
+    background: #ffd54f;
+    color: var(--primary);
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-dark);
+  }
+}
+
+/* ==========================================
+   HERO SECTION - ugaoo.com EXACT
+   ========================================== */
+
+.hero-section {
+  position: relative;
+  background: var(--bg-hero);
+  padding: 6rem 0 4rem;
+  margin-bottom: 3rem;
+}
+
+.hero-section .container {
+  max-width: 1400px;
+}
+
+.hero-content {
+  max-width: 800px;
+}
+
+.hero-section h1 {
+  color: var(--primary);
+  font-size: 3.5rem;
+  font-weight: 700;
+  font-family: 'Playfair Display', serif;
+  line-height: 1.2;
+  margin-bottom: 1.5rem;
+}
+
+.hero-section p {
+  color: var(--text-secondary);
+  font-size: 1.25rem;
+  margin-bottom: 2rem;
+  font-family: 'Outfit', sans-serif;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 2rem;
+}
+
+/* ── ugaoo.com Trust Strip ── */
+
+.trust-strip {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  padding: 1.5rem 0;
+  margin-bottom: 3rem;
+}
+
+.trust-strip .container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.trust-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-family: 'Outfit', sans-serif;
+}
+
+.trust-item svg {
+  color: var(--accent);
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+/* ==========================================
+   CATEGORY TILES - ugaoo.com EXACT
+   ========================================== */
+
+.category-tiles-section {
+  padding: 3rem 0;
+  background: var(--bg-light-section);
+}
+
+.category-tiles-heading {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.category-tiles-heading .eyebrow {
+  color: var(--accent);
+  font-size: 0.825rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-family: 'Outfit', sans-serif;
+  margin-bottom: 0.5rem;
+  display: inline-block;
+}
+
+.category-tiles-heading h2 {
+  color: var(--primary);
+  font-size: 2rem;
+  font-weight: 700;
+  font-family: 'Playfair Display', serif;
+  margin: 0.5rem 0 0;
+}
+
+.category-tiles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1.5rem;
+}
+
+.category-tile {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.5rem;
+  text-align: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  cursor: pointer;
+}
+
+.category-tile:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+}
+
+.category-tile:hover .category-tile-label {
+  color: var(--primary);
+}
+
+.category-tile .category-tile-label {
+  color: var(--text-secondary);
+  font-size: 0.925rem;
+  font-weight: 600;
+  font-family: 'Outfit', sans-serif;
+  margin-top: 0.5rem;
+  display: block;
+}
+
+.category-tile .category-tile-count {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+/* ==========================================
+   PLANT GRID - ugaoo.com EXACT
+   ========================================== */
+
+.plants-section {
+  padding: 3rem 0;
+}
+
+.plants-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+/* ==========================================
+   FOOTER - ugaoo.com EXACT
+   ========================================== */
+
+.site-footer {
+  background: #f5f0eb;
+  padding: 4rem 0 2rem;
+}
+
+.footer-container { max-width: 1200px; margin: 0 auto; padding: 0 1rem; }
+
+.footer-brand {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.footer-brand strong {
+  color: var(--primary);
+  font-family: 'Georgia', serif;
+  font-size: 1.75rem;
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.footer-brand p {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.footer-links {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  margin-bottom: 3rem;
+  flex-wrap: wrap;
+}
+
+.footer-links h2 {
+  color: var(--primary);
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: 'Outfit', sans-serif;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.footer-links a {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-family: 'Outfit', sans-serif;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-links a:hover {
+  color: var(--primary);
+}
+
+.footer-links .active {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.footer-note {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border-light);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+  font-family: 'Outfit', sans-serif;
+}
+
+/* ── ugaoo.com Footer Patterns ── */
+
+.footer-bottom {
+  background: #faf9f7;
+  padding: 1.5rem 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-family: 'Outfit', sans-serif;
+  text-align: center;
+}
+
+/* ==========================================
+   BADGES - ugaoo.com EXACT
+   ========================================== */
+
+.badge-bestseller {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  background: #ffd54f;
+  color: var(--primary);
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: 'Outfit', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.badge-discount {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  background: var(--danger);
+  color: var(--white);
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: 'Outfit', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.badge-low-stock {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  background: #fff3cd;
+  color: var(--danger);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  font-family: 'Outfit', sans-serif;
+}
+
+.badge-out-of-stock {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  background: var(--danger);
+  color: var(--white);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  font-family: 'Outfit', sans-serif;
+}
+
+/* Plant card with discount */
+.plant-card.discount .plant-name {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.plant-card.discount .plant-meta .price {
+  color: var(--danger);
+  text-decoration: line-through;
+}
+
+/* ==========================================
+   RESPONSIVE - ugaoo.com Breakpoints
+   ========================================== */
+
+@media (max-width: 1200px) {
+  .section-heading h2 { font-size: 2rem; }
+}
+
+@media (max-width: 992px) {
+  .hero-section h1 { font-size: 3rem; }
+  .trust-strip .container { flex-direction: column; text-align: center; }
+  .trust-item { justify-content: center; }
+  .footer-links { justify-content: center; }
+}
+
+@media (max-width: 768px) {
+  .section-heading h2 { font-size: 1.75rem; }
+  .hero-section h1 { font-size: 2.5rem; }
+  .hero-actions { justify-content: center; }
+  
+  .category-tiles-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  
+  .footer-links { gap: 1rem; }
+  .footer-links h2 { font-size: 0.875rem; }
+  
+  .announcement-bar { font-size: 0.75rem; }
+  .announcement-bar .marquee-container span { margin-right: 0.5rem; }
+  
+  .header-nav button { padding: 0.375rem 0.5rem; font-size: 0.7rem; }
+  .header-search { margin: 0 0.5rem; }
+  
+  .header-bag-count { margin-left: 0.25rem; padding: 0 0.25rem; font-size: 0.6rem; }
+}
+
+/* ==========================================
+   ANIMATIONS - ugaoo.com
+   ========================================== */
+
+/* Hover transitions */
+.plant-card, .category-tile, .footer-links a { transition: all 0.2s ease; }
+
+/* Marquee */
+@media (min-width: 769px) {
+  .marquee-container { animation: footerMarquee 50s linear infinite; }
+}
+
+/* Staggered entries */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.delay-1 { animation: fadeInUp 0.5s ease forwards; animation-delay: 0.1s; }
+.delay-2 { animation: fadeInUp 0.5s ease forwards; animation-delay: 0.2s; }
+.delay-3 { animation: fadeInUp 0.5s ease forwards; animation-delay: 0.3s; }
+.delay-4 { animation: fadeInUp 0.5s ease forwards; animation-delay: 0.4s; }
+.delay-5 { animation: fadeInUp 0.5s ease forwards; animation-delay: 0.5s; }

@@ -10,6 +10,7 @@ export const plantsData = [
     stock: 8,
     isBestseller: true,
     discount: true,
+    tag: "popular",
   },
   {
     id: 2,
@@ -22,6 +23,7 @@ export const plantsData = [
     stock: 3,
     isBestseller: false,
     discount: true,
+    tag: "featured",
   },
   {
     id: 3,
@@ -34,6 +36,7 @@ export const plantsData = [
     stock: 15,
     isBestseller: false,
     discount: false,
+    tag: "low-care",
   },
   {
     id: 4,
@@ -46,6 +49,7 @@ export const plantsData = [
     stock: 12,
     isBestseller: true,
     discount: true,
+    tag: "trailing",
   },
   {
     id: 5,
@@ -58,6 +62,7 @@ export const plantsData = [
     stock: 6,
     isBestseller: false,
     discount: true,
+    tag: "indestructible",
   },
   {
     id: 6,
@@ -70,5 +75,6 @@ export const plantsData = [
     stock: 20,
     isBestseller: false,
     discount: false,
+    tag: "air-purifying",
   },
 ];
