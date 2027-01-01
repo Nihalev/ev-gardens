@@ -232,6 +232,12 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [activeNav, setActiveNav] = useState("HOME");
+  const [view, setView] = useState(() => (window.location.hash === "#admin" ? "admin" : "home"));
+  const [role, setRole] = useState(null);
+  const [adminData, setAdminData] = useState({ stats: null, plants: [], orders: [], messages: [], audit: [] });
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState("");
+  const [plantForm, setPlantForm] = useState({ product_name: "", category: "Plants", retail_price: "", compare_at_price: "", stock_quantity: "", product_image: "", description: "", is_bestseller: false });
   const [user, setUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState("in"); // "in" | "up" | "account"
@@ -365,6 +371,114 @@ export default function App() {
     showToast("Signed out. Your bag is saved on this device.");
   };
 
+  /* admin role + panel data */
+  const API = "https://evgardens-api.vercel.app/api";
+  const canManage = role === "admin" || role === "editor";
+  const isAdminUser = role === "admin";
+
+  useEffect(() => {
+    if (!user) { setRole(null); return; }
+    if (user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) { setRole("admin"); return; }
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const res = await fetch(`${API}/auth/me/`, { headers: { Authorization: `Bearer ${data.session?.access_token}` } });
+        const payload = await res.json();
+        if (!cancelled) setRole(payload.role ?? "viewer");
+      } catch { if (!cancelled) setRole("viewer"); }
+    })();
+    return () => { cancelled = true; };
+  }, [user]);
+
+  const authFetch = async (path, opts = {}) => {
+    const { data } = await supabase.auth.getSession();
+    const res = await fetch(`${API}${path}`, {
+      ...opts,
+      headers: { "Content-Type": "application/json", ...(data.session?.access_token ? { Authorization: `Bearer ${data.session.access_token}` } : {}), ...(opts.headers || {}) },
+    });
+    if (!res.ok) throw new Error(`Request failed (${res.status})`);
+    return res.json();
+  };
+  const unwrap = (r) => (Array.isArray(r) ? r : r.data ?? r);
+
+  const loadAdmin = async () => {
+    setAdminLoading(true);
+    setAdminError("");
+    try {
+      const [stats, plants, orders, messages, audit] = await Promise.allSettled([
+        authFetch("/admin/stats/"),
+        fetch(`${API}/item/`).then((r) => r.json()),
+        authFetch("/admin/orders/"),
+        authFetch("/contact/"),
+        authFetch("/admin/audit-logs/"),
+      ]);
+      setAdminData({
+        stats: stats.status === "fulfilled" ? unwrap(stats.value) : null,
+        plants: plants.status === "fulfilled" ? unwrap(plants.value) : [],
+        orders: orders.status === "fulfilled" ? unwrap(orders.value) : [],
+        messages: messages.status === "fulfilled" ? unwrap(messages.value) : [],
+        audit: audit.status === "fulfilled" ? unwrap(audit.value) : [],
+      });
+    } catch {
+      setAdminError("Could not load admin data. Check your connection and try again.");
+    } finally {
+      setAdminLoading(false);
+    }
+  };
+
+  useEffect(() => { if (view === "admin" && user) loadAdmin(); /* eslint-disable-next-line */ }, [view, user]);
+
+  const openAdmin = () => { setView("admin"); history.pushState(null, "", "#admin"); window.scrollTo({ top: 0 }); setMenuOpen(false); };
+  const goHome = () => { setView("home"); history.pushState(null, "", window.location.pathname); window.scrollTo({ top: 0 }); };
+
+  const handleAddPlant = async (e) => {
+    e.preventDefault();
+    try {
+      await authFetch("/item/", {
+        method: "POST",
+        body: JSON.stringify({
+          product_name: plantForm.product_name.trim(),
+          category: plantForm.category,
+          retail_price: plantForm.retail_price || null,
+          compare_at_price: plantForm.compare_at_price || null,
+          stock_quantity: parseInt(plantForm.stock_quantity || "0", 10),
+          product_image: plantForm.product_image.trim() || null,
+          description: plantForm.description,
+          is_bestseller: plantForm.is_bestseller,
+          inventory_status: "available",
+          tags: [],
+        }),
+      });
+      showToast(`${plantForm.product_name} added to the store`);
+      setPlantForm({ product_name: "", category: "Plants", retail_price: "", compare_at_price: "", stock_quantity: "", product_image: "", description: "", is_bestseller: false });
+      loadAdmin();
+    } catch {
+      showToast("Could not add plant — editor/admin access is required");
+    }
+  };
+
+  const handleDeletePlant = async (p) => {
+    if (!window.confirm(`Delete "${p.product_name}"? This cannot be undone.`)) return;
+    try {
+      await authFetch(`/item/${p.id}/`, { method: "DELETE" });
+      showToast(`${p.product_name} deleted`);
+      loadAdmin();
+    } catch {
+      showToast("Could not delete — editor/admin access is required");
+    }
+  };
+
+  const exportPlantsCsv = () => {
+    const rows = [["id", "product_name", "category", "retail_price", "compare_at_price", "stock_quantity", "is_bestseller", "inventory_status", "product_image"]];
+    adminData.plants.forEach((p) => rows.push([p.id, p.product_name, p.category || "", p.retail_price ?? "", p.compare_at_price ?? "", p.stock_quantity ?? "", p.is_bestseller ? "true" : "false", p.inventory_status || "", p.product_image || ""]));
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "ev-garden-plants.csv"; a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const ringSize = 46, ringR = 19, ringC = 2 * Math.PI * ringR;
   const buy4Progress = Math.min(cartCount, 4) / 4;
   const unlocked = cartTotal >= 500;
@@ -395,6 +509,7 @@ export default function App() {
               <a href="#statement">Statement Plants</a>
               <a href="#services">Garden Services</a>
               <a href="#tips">Plant Care Tips</a>
+              {canManage && <a href="#admin" onClick={(e) => { e.preventDefault(); openAdmin(); }}>Admin</a>}
             </nav>
           </div>
           <Logo />
@@ -443,6 +558,131 @@ export default function App() {
         </div>
       )}
 
+      {view === "admin" ? (
+        <main className="admin-main">
+          <div className="admin-head">
+            <div>
+              <h1>Admin Panel</h1>
+              <p>{user ? `${user.email} · ${role || "…"}` : "Ev Garden management"}</p>
+            </div>
+            <div className="admin-head-actions">
+              <button className="btn-cream-outline" onClick={loadAdmin} disabled={adminLoading}>{adminLoading ? "Refreshing…" : "Refresh"}</button>
+              <button className="btn-deep small" onClick={goHome}>Back to store</button>
+            </div>
+          </div>
+
+          {!user ? (
+            <div className="admin-gate">
+              <h2>Sign in required</h2>
+              <p>Sign in with an editor or administrator account to view inventory, orders, and customer messages.</p>
+              <button className="btn-deep" onClick={openAuth}>Sign in</button>
+            </div>
+          ) : !canManage ? (
+            <div className="admin-gate">
+              <h2>Access restricted</h2>
+              <p>Your account ({user.email}) has the role <b>{role || "viewer"}</b>. The admin panel is available to editors and administrators.</p>
+              <button className="btn-deep" onClick={goHome}>Back to store</button>
+            </div>
+          ) : (
+            <>
+              {adminError && <p className="admin-error" role="alert">{adminError}</p>}
+              <div className="stat-grid">
+                {[
+                  ["Total plants", adminData.stats?.total ?? adminData.plants.length],
+                  ["Owned", adminData.stats?.owned ?? adminData.plants.filter((p) => p.inventory_status === "owned").length],
+                  ["Wishlist", adminData.stats?.wishlist ?? adminData.plants.filter((p) => p.inventory_status === "wishlist").length],
+                  ["Needs watering", adminData.stats?.needs_watering ?? 0],
+                  ["Needs fertilising", adminData.stats?.needs_fertilizing ?? 0],
+                  ["Orders", adminData.orders.length],
+                  ["Messages", adminData.messages.length],
+                  ["Bestsellers", adminData.plants.filter((p) => p.is_bestseller).length],
+                ].map(([label, value]) => (
+                  <div className="stat-card" key={label}><span>{label}</span><b>{value}</b></div>
+                ))}
+              </div>
+
+              <section className="admin-section">
+                <div className="admin-section-head">
+                  <h2>Inventory ({adminData.plants.length})</h2>
+                  <button className="btn-cream-outline" onClick={exportPlantsCsv}>Export CSV</button>
+                </div>
+                {adminLoading && adminData.plants.length === 0 ? <p className="admin-muted">Loading plants…</p> : (
+                  <div className="admin-table-wrap">
+                    <table className="admin-table">
+                      <thead><tr><th>Plant</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead>
+                      <tbody>
+                        {adminData.plants.map((p) => (
+                          <tr key={p.id}>
+                            <td><span className="admin-plant-cell">{p.product_image && <img src={p.product_image} alt="" onError={onImgError} />}<span>{p.product_name}{p.is_bestseller && <em className="admin-best">Bestseller</em>}</span></span></td>
+                            <td>{p.category || "—"}</td>
+                            <td>{p.retail_price ? inr(Number(p.retail_price)) : "—"}{p.compare_at_price && <s>{inr(Number(p.compare_at_price))}</s>}</td>
+                            <td>{p.stock_quantity ?? "—"}</td>
+                            <td><span className="admin-status">{p.inventory_status || "available"}</span></td>
+                            <td><button className="admin-delete" onClick={() => handleDeletePlant(p)} aria-label={`Delete ${p.product_name}`}>Delete</button></td>
+                          </tr>
+                        ))}
+                        {adminData.plants.length === 0 && <tr><td colSpan={6} className="admin-muted">No plants found.</td></tr>}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+
+              <section className="admin-section">
+                <h2>Add a plant</h2>
+                <form className="admin-form" onSubmit={handleAddPlant}>
+                  <label><span>Product name *</span><input required value={plantForm.product_name} onChange={(e) => setPlantForm({ ...plantForm, product_name: e.target.value })} placeholder="e.g. Money Plant Golden" /></label>
+                  <label><span>Category</span>
+                    <select value={plantForm.category} onChange={(e) => setPlantForm({ ...plantForm, category: e.target.value })}>
+                      {["Plants", "Pots", "Seeds", "Soils", "Fertilisers", "Garden Tools", "Watering Solutions", "Pest Control", "Gardening Decor"].map((c) => <option key={c}>{c}</option>)}
+                    </select></label>
+                  <label><span>Price (₹)</span><input type="number" min="0" step="1" value={plantForm.retail_price} onChange={(e) => setPlantForm({ ...plantForm, retail_price: e.target.value })} placeholder="399" /></label>
+                  <label><span>MRP (₹)</span><input type="number" min="0" step="1" value={plantForm.compare_at_price} onChange={(e) => setPlantForm({ ...plantForm, compare_at_price: e.target.value })} placeholder="499" /></label>
+                  <label><span>Stock</span><input type="number" min="0" step="1" value={plantForm.stock_quantity} onChange={(e) => setPlantForm({ ...plantForm, stock_quantity: e.target.value })} placeholder="10" /></label>
+                  <label><span>Image URL</span><input type="url" value={plantForm.product_image} onChange={(e) => setPlantForm({ ...plantForm, product_image: e.target.value })} placeholder="https://…" /></label>
+                  <label className="admin-form-wide"><span>Description</span><textarea rows={3} value={plantForm.description} onChange={(e) => setPlantForm({ ...plantForm, description: e.target.value })} placeholder="Short care/product description" /></label>
+                  <label className="admin-check"><input type="checkbox" checked={plantForm.is_bestseller} onChange={(e) => setPlantForm({ ...plantForm, is_bestseller: e.target.checked })} /> Bestseller</label>
+                  <button className="btn-deep admin-form-wide" type="submit">Add plant</button>
+                </form>
+              </section>
+
+              <div className="admin-two">
+                <section className="admin-section">
+                  <h2>Recent orders ({adminData.orders.length})</h2>
+                  {adminData.orders.length === 0 ? <p className="admin-muted">No orders yet.</p> : (
+                    <ul className="admin-list">
+                      {adminData.orders.slice(0, 8).map((o, i) => (
+                        <li key={o.id ?? i}><div><b>{o.customer_name}</b><span>{o.customer_email}</span></div><span className="admin-list-meta">{o.total_amount ? inr(Number(o.total_amount)) : ""} · {o.status || ""}</span></li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+                <section className="admin-section">
+                  <h2>Customer messages ({adminData.messages.length})</h2>
+                  {adminData.messages.length === 0 ? <p className="admin-muted">No messages yet.</p> : (
+                    <ul className="admin-list">
+                      {adminData.messages.slice(0, 8).map((m, i) => (
+                        <li key={m.id ?? i}><div><b>{m.subject || m.name}</b><span>{m.message}</span></div></li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </div>
+
+              {isAdminUser && adminData.audit.length > 0 && (
+                <section className="admin-section">
+                  <h2>Recent admin activity</h2>
+                  <ul className="admin-list">
+                    {adminData.audit.slice(0, 8).map((a, i) => (
+                      <li key={a.id ?? i}><div><b>{a.action}</b><span>{a.actor_email} · {a.entity_type}{a.entity_id ? ` #${a.entity_id}` : ""}</span></div><span className="admin-list-meta">{a.created_at ? new Date(a.created_at).toLocaleDateString("en-IN") : ""}</span></li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </>
+          )}
+        </main>
+      ) : (
       <main>
         {/* ===== categories ===== */}
         <section className="cat-section" aria-label="Shop by category">
@@ -702,6 +942,7 @@ export default function App() {
           <button className="help-btn" onClick={() => document.getElementById("footer-email")?.focus()}>Chat With Us</button>
         </section>
       </main>
+      )}
 
       {/* ===== footer ===== */}
       <footer className="footer">
@@ -767,7 +1008,7 @@ export default function App() {
       </button>
 
       {/* ===== sticky bars ===== */}
-      {buy4Visible ? (
+      {view === "admin" ? null : buy4Visible ? (
         <button className="sticky-bar buy4-bar" onClick={() => setCartOpen(true)}>
           <span className="buy4-ring">
             <svg width={ringSize} height={ringSize} viewBox="0 0 46 46">
@@ -824,6 +1065,7 @@ export default function App() {
             <button className="drawer-link" onClick={() => { setMenuOpen(false); document.getElementById("statement")?.scrollIntoView({ behavior: "smooth" }); }}>Statement Big Plants {I.arrowR(16)}</button>
             <button className="drawer-link" onClick={() => { setMenuOpen(false); document.getElementById("tips")?.scrollIntoView({ behavior: "smooth" }); }}>Plant Care Tips {I.arrowR(16)}</button>
             <button className="drawer-link" onClick={() => { setMenuOpen(false); document.getElementById("help")?.scrollIntoView({ behavior: "smooth" }); }}>Help &amp; Contact {I.arrowR(16)}</button>
+            {canManage && <button className="drawer-link" onClick={openAdmin}>Admin Panel {I.arrowR(16)}</button>}
           </aside>
         </>
       )}
@@ -890,6 +1132,7 @@ export default function App() {
                 <p className="auth-email">{user.email}</p>
                 {user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() && <span className="auth-role">Admin</span>}
                 <p className="auth-note">Your bag ({cartCount} item{cartCount === 1 ? "" : "s"}) is saved on this device.</p>
+                {canManage && <button className="auth-submit admin-open-btn" onClick={() => { setAuthOpen(false); openAdmin(); }}>Open Admin Panel</button>}
                 <button className="auth-submit" onClick={handleSignOut}>Sign out</button>
               </div>
             ) : (
