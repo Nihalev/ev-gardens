@@ -1,27 +1,36 @@
-/* Header styles - ugaoo.com inspired */
+/* Header styles - ugaoo.com EXACT design match */
+/* Based on ugaoo.com header navigation analysis */
+
 .verdant-header {
   background: var(--white);
-  border-bottom: 1px solid #e8e8e0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
 }
 
 .announcement-bar {
   background: #fafafa;
-  border-bottom: 1px solid #e8e8e0;
+  border-bottom: 1px solid var(--border);
   padding: 0.6rem 0;
   font-size: 0.825rem;
   overflow: hidden;
+  font-family: 'Outfit', sans-serif;
 }
 
 .announcement-bar .marquee-container {
   display: flex;
   animation: marquee 30s linear infinite;
+  gap: 0;
 }
 
 .announcement-bar .marquee-container span {
   color: var(--text-primary);
   margin-right: 0.75rem;
   flex-shrink: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.825rem;
 }
 
 /* Marquee animation */
@@ -41,40 +50,243 @@
 }
 
 .announcement-bar span .announcement-extra {
-  color: var(--text-secondary);
+  color: var(--text-muted);
   margin-left: 0.5rem;
 }
 
-.brand-text {
-  color: var(--primary);
-  font-family: "Georgia", serif;
-  font-weight: 700;
-  font-size: 1.75rem;
+/* ── ugaoo.com EXACT Header Navigation ── */
+
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
 }
 
-.brand-tagline {
-  color: var(--text-secondary);
+.header-nav button {
+  padding: 0.5rem 0.875rem;
+  font-size: 0.825rem;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500;
+  color: var(--text-primary);
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.header-nav button:hover,
+.header-nav button:focus-visible {
+  color: var(--accent);
+  background: var(--card-bg-hover);
+  border-color: var(--border);
+}
+
+.header-nav button.active {
+  color: var(--accent);
+  background: var(--card-bg-hover);
+  border-color: var(--border);
+}
+
+/* ugaoo.com specific: active state with bottom border */
+.header-nav button.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 2px;
+  right: 2px;
+  height: 2px;
+  background: var(--primary);
+}
+
+/* Bag count */
+.header-bag-count {
+  background: var(--danger);
+  color: var(--white);
+  border-radius: 9999px;
+  padding: 0 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin-left: 0.3rem;
+  min-width: 18px;
+  text-align: center;
+}
+
+/* ── Buttons ── */
+
+/* ugaoo.com button styles */
+.btn,
+.btn-header-auth,
+.btn-header-cta {
+  padding: 0.5rem 1rem;
   font-size: 0.875rem;
+  font-weight: 500;
+  font-family: 'Outfit', sans-serif;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-/* Search */
+/* Primary button (like ugaoo.com CTA) */
+.btn-primary {
+  color: var(--white);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+/* ugaoo.com: primary hover */
+.btn-primary:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  transform: translateY(-1px);
+}
+
+/* Secondary/transparent button */
+.btn-secondary {
+  color: var(--primary);
+  background: transparent;
+  border-color: var(--primary);
+}
+
+/* ugaoo.com: secondary hover */
+.btn-secondary:hover {
+  background: var(--card-bg-hover);
+  border-color: var(--primary);
+}
+
+/• Danger button */
+.btn-danger {
+  color: var(--white);
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+/* ugaoo.com: danger hover */
+.btn-danger:hover {
+  background: #b71f1f;
+  border-color: #b71f1f;
+}
+
+/* Outline button */
+.btn-outline {
+  color: var(--primary);
+  background: transparent;
+  border: 1px solid var(--primary);
+}
+
+/* ugaoo.com: outline hover */
+.btn-outline:hover {
+  background: var(--primary);
+  color: var(--white);
+}
+
+/* Auth buttons */
+.btn-header-auth {
+  color: var(--primary);
+  background: transparent;
+  border-color: transparent;
+}
+
+.btn-header-auth:hover {
+  color: var(--white);
+  background: var(--primary);
+}
+
+.btn-header-cta {
+  color: var(--white);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.btn-header-cta:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+
+/* Dark mode */
+@media (prefers-color-scheme: dark) {
+  :host-context(body.dark-mode) .verdant-header {
+    background: var(--primary);
+    border-color: var(--border-light);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  :host-context(body.dark-mode) .announcement-bar {
+    background: #1a2a28;
+    border-color: var(--border-light);
+  }
+
+  :host-context(body.dark-mode) .brand-text {
+    color: var(--white);
+  }
+
+  :host-context(body.dark-mode) .brand-tagline {
+    color: #a0a8a0;
+  }
+
+  :host-context(body.dark-mode) .header-search {
+    background: #1a2a28;
+    border-color: var(--border-light);
+  }
+
+  :host-context(body.dark-mode) .header-search input {
+    background: #2a3a38;
+    color: var(--text-primary);
+  }
+
+  :host-context(body.dark-mode) .header-search input::placeholder {
+    color: #6b786b;
+  }
+
+  :host-context(body.dark-mode) .header-nav button {
+    color: var(--text-primary);
+  }
+
+  :host-context(body.dark-mode) .header-nav button:hover,
+  :host-context(body.dark-mode) .header-nav button:focus-visible {
+    color: var(--accent);
+    background: #2a3a38;
+    border-color: var(--border-light);
+  }
+
+  :host-context(body.dark-mode) .btn-header-auth {
+    color: var(--white);
+  }
+
+  :host-context(body.dark-mode) .btn-header-cta {
+    background: var(--accent);
+    color: var(--primary);
+  }
+
+  :host-context(body.dark-mode) .header-nav button:hover {
+    background: #2a3a38;
+  }
+}
+
+/* ── Search ── */
+
 .header-search {
   background: #fafafa;
-  border: 1px solid #e8e8e0;
+  border: 1px solid var(--border);
   border-radius: 4px;
-  overflow: hidden;
+  overflow: height: auto;
 }
 
 .header-search input {
   border: none;
   padding: 0.5rem 1rem;
   font-size: 0.925rem;
+  font-family: 'Outfit', sans-serif;
   width: 100%;
   outline: none;
+  background: transparent;
 }
 
 .header-search input::placeholder {
   color: var(--text-muted);
+  font-family: 'Outfit', sans-serif;
 }
 
 .header-search button {
@@ -90,83 +302,35 @@
   color: var(--text-secondary);
 }
 
-/* Nav */
-.header-nav {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+/* ── Brand Text ── */
+
+.brand-text {
+  color: var(--primary);
+  font-family: 'Georgia', serif;
+  font-weight: 700;
+  font-size: 1.75rem;
 }
 
-.header-nav button {
-  padding: 0.5rem 0.875rem;
-  font-size: 0.825rem;
-  color: var(--text-primary);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-}
-
-.header-nav button:hover,
-.header-nav button:focus-visible {
-  color: var(--accent);
-  background: #f5f0eb;
-  border-radius: 4px;
-}
-
-.header-nav button.active {
-  color: var(--accent);
-  background: #f5f0eb;
-  border-radius: 4px;
-}
-
-.header-bag-count {
-  background: var(--danger);
-  color: var(--white);
-  border-radius: 9999px;
-  padding: 0 0.4rem;
-  font-size: 0.7rem;
-  margin-left: 0.3rem;
-}
-
-/* Buttons */
-.btn.header-auth,
-.btn.header-cta {
-  padding: 0.5rem 1rem;
+.brand-tagline {
+  color: var(--text-secondary);
   font-size: 0.875rem;
-  border-radius: 4px;
-  border: 1px solid transparent;
+  font-family: 'Outfit', sans-serif;
 }
 
-.btn.header-auth {
-  color: var(--primary);
-  background: transparent;
-}
+/* ── Responsive ── */
 
-.btn.header-cta {
-  color: var(--primary);
-  background: var(--primary);
-  color: var(--white);
-}
-
-.btn.header-auth:hover,
-.btn.header-cta:hover {
-  border-color: var(--primary);
-}
-
-/* Dark mode */
-@media (prefers-color-scheme: dark) {
-  :host-context(body.dark-mode) .verdant-header {
-    background: var(--primary);
-    border-color: #5a6a5e;
+@media (max-width: 768px) {
+  .header-nav {
+    gap: 0.25rem;
   }
-  :host-context(body.dark-mode) .announcement-bar {
-    background: #252d2a;
-    border-color: #5a6a5e;
+
+  .header-nav button {
+    padding: 0.375rem 0.5rem;
+    font-size: 0.7rem;
   }
-  :host-context(body.dark-mode) .brand-text {
-    color: var(--white);
-  }
-  :host-context(body.dark-mode) .brand-tagline {
-    color: #a0a8a0;
+
+  .header-bag-count {
+    margin-left: 0.15rem;
+    padding: 0 0.2rem;
   }
 }

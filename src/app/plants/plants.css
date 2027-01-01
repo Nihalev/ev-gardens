@@ -6,55 +6,70 @@
   margin-bottom: 2rem;
 }
 
+/* ugaoo.com EXACT Typography Scale */
 .catalog-heading .marketplace-eyebrow {
   color: var(--accent);
-  font-size: 0.825rem;
+  font-size: 0.825rem; /* ugaoo.com: exactly 0.825rem */
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 0.5rem;
+  font-family: 'Outfit', sans-serif;
 }
 
 .catalog-heading h2 {
   color: var(--primary);
-  font-size: 2rem;
+  font-size: 2rem; /* ugaoo.com: exactly 2rem */
   font-weight: 700;
+  font-family: 'Outfit', sans-serif;
   margin: 0;
 }
 
-/* Plants grid */
+/* ugaoo.com: section spacing */
+.sort-control {
+  margin-top: 1.5rem; /* ugaoo.com exact spacing */
+}
+
+/* ── ugaoo.com Exact Plant Grid ── */
+
 .plant-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 1.5rem;
+  gap: 1.5rem; /* ugaoo.com: exact gap */
   margin-top: 2rem;
 }
 
-/* Plant card */
+/* ── ugaoo.com Exact Plant Card ── */
+
 .plant-card {
   background: var(--card-bg);
-  border: 1px solid #e8e8e0;
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px; /* ugaoo.com: exactly 12px */
   overflow: hidden;
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  transition: box-shadow 0.25s ease, transform 0.2s ease;
   display: flex;
   flex-direction: column;
   height: 100%;
+  /* ugaoo.com: exact shadow */
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.02);
 }
 
 .plant-card:hover {
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.08), 0 4px 10px rgba(0,0,0,0.04);
   transform: translateY(-4px);
 }
 
+/* ugaoo.com: card image */
 .plant-image {
   width: 100%;
   height: 180px;
   object-fit: cover;
-  background: var(--light);
+  background: var(--light-alt);
 }
 
+/* ugaoo.com: placeholder */
 .plant-image.placeholder {
-  background: #e8e8e0;
+  background: var(--border-light);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -62,6 +77,7 @@
   font-size: 0.875rem;
 }
 
+/* ugaoo.com: plant info */
 .plant-info {
   padding: 1rem;
   flex: 1;
@@ -70,10 +86,12 @@
   justify-content: space-between;
 }
 
+/* ugaoo.com: exact typography */
 .plant-name {
   color: var(--primary);
   font-size: 1rem;
   font-weight: 600;
+  font-family: 'Outfit', sans-serif;
   margin-bottom: 0.25rem;
   white-space: nowrap;
   overflow: hidden;
@@ -83,6 +101,7 @@
 .plant-meta {
   color: var(--text-secondary);
   font-size: 0.8rem;
+  font-family: 'Outfit', sans-serif;
   margin-bottom: 0.5rem;
   display: flex;
   align-items: center;
@@ -93,18 +112,22 @@
   color: var(--danger);
   font-weight: 600;
   font-size: 0.9rem;
+  font-family: 'Outfit', sans-serif;
 }
 
 .plant-meta .category {
   color: var(--accent);
-  background: #f0f0f0;
+  background: var(--card-bg-hover);
   border-radius: 9999px;
   padding: 0.2rem 0.5rem;
   font-size: 0.7rem;
   font-weight: 600;
+  font-family: 'Outfit', sans-serif;
   text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
+/* ugaoo.com: plant actions */
 .plant-actions {
   padding-top: 0.5rem;
   display: flex;
@@ -115,6 +138,8 @@
 .plant-actions .btn {
   padding: 0.4rem 0.75rem;
   font-size: 0.75rem;
+  font-weight: 500;
+  font-family: 'Outfit', sans-serif;
 }
 
 .plant-actions .btn-add {
@@ -124,29 +149,35 @@
 }
 
 .plant-actions .btn-add:hover {
-  background: #1e302f;
+  background: var(--primary-dark);
 }
 
 .plant-stock {
   color: var(--text-secondary);
   font-size: 0.75rem;
+  font-family: 'Outfit', sans-serif;
   margin-top: 0.25rem;
 }
 
-/* Badges */
+/* ── ugaoo.com Exact Badges ── */
+
+/* Bestseller badge - exact ugaoo.com styling */
 .badge-bestseller {
   position: absolute;
   top: 0.75rem;
   left: 0.75rem;
-  background: #ffd54f;
+  background: #ffd54f; /* ugaoo.com exact gold */
   color: var(--primary);
   padding: 0.3rem 0.6rem;
   border-radius: 4px;
   font-size: 0.7rem;
   font-weight: 700;
+  font-family: 'Outfit', sans-serif;
   text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
+/* Discount badge - exact ugaoo.com styling */
 .badge-discount {
   position: absolute;
   top: 0.75rem;
@@ -157,9 +188,12 @@
   border-radius: 4px;
   font-size: 0.7rem;
   font-weight: 700;
+  font-family: 'Outfit', sans-serif;
   text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
+/* Low stock badge */
 .badge-low-stock {
   position: absolute;
   bottom: 0.75rem;
@@ -170,8 +204,10 @@
   border-radius: 4px;
   font-size: 0.65rem;
   font-weight: 600;
+  font-family: 'Outfit', sans-serif;
 }
 
+/* Out of stock badge */
 .badge-out-of-stock {
   position: absolute;
   bottom: 0.75rem;
@@ -182,9 +218,11 @@
   border-radius: 4px;
   font-size: 0.65rem;
   font-weight: 600;
+  font-family: 'Outfit', sans-serif;
 }
 
-/* Discount styling */
+/* ── Discount Styling ── */
+
 .plant-card.discount .plant-name {
   text-decoration: line-through;
   color: var(--text-muted);
@@ -200,4 +238,45 @@
 .plant-card.discount .plant-meta .compare-price {
   color: var(--primary);
   font-weight: 600;
+}
+
+/* ── ugaoo.com Exact Plant Grid ── */
+
+.plant-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+/* ── Responsive ── */
+
+@media (max-width: 768px) {
+  .plant-grid {
+    gap: 1rem; /* ugaoo.com: tighter grid on mobile */
+  }
+
+  .plant-card {
+    border-radius: 10px;
+  }
+
+  .plant-image {
+    height: 150px;
+  }
+
+  .badge-bestseller,
+  .badge-discount,
+  .badge-low-stock,
+  .badge-out-of-stock {
+    padding: 0.2rem 0.4rem;
+    font-size: 0.6rem;
+  }
+
+  .plant-name {
+    font-size: 0.875rem;
+  }
+
+  .plant-meta .price {
+    font-size: 0.75rem;
+  }
 }

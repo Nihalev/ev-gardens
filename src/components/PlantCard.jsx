@@ -6,7 +6,11 @@ export function PlantCard({ plant }) {
   const [isHovered, setIsHovered] = useState(false);
 
   return (
-    <div className="plant-card" onMouseEnter={() => setIsHovered(true)} onMouseLeave={() => setIsHovered(false)}>
+    <div
+      className="plant-card"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
       <div className="plant-image">
         {plant.image ? (
           <img src={plant.image} alt={plant.name} />
@@ -22,7 +26,7 @@ export function PlantCard({ plant }) {
           {plant.discount && (
             <span className="compare-price">${plant.originalPrice}</span>
           )}
-          <span className="price">{plant.price}</span>
+          <span className="price">${plant.price}</span>
           <span className="category">{plant.category}</span>
         </div>
 

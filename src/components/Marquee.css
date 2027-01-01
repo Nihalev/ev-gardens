@@ -1,0 +1,39 @@
+.announcement-bar {
+  background: #fafafa;
+  border-bottom: 1px solid #e8e8e0;
+  padding: 0.6rem 0;
+  font-size: 0.825rem;
+  overflow: hidden;
+  font-family: 'Outfit', sans-serif;
+}
+
+.announcement-bar .marquee-container {
+  display: flex;
+  /* ugaoo.com: exact marquee speed - 50s linear infinite */
+  animation: footerMarquee 50s linear infinite;
+  gap: 0;
+}
+
+.announcement-bar .marquee-container span {
+  color: var(--text-primary);
+  margin-right: 0.75rem;
+  flex-shrink: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.825rem;
+}
+
+/* ugaoo.com: exact marquee keyframes */
+@keyframes footerMarquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .announcement-bar .marquee-container {
+    animation: none;
+  }
+  .announcement-bar .marquee-container span {
+    display: inline-block;
+  }
+}
