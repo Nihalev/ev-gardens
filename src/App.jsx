@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { supabase, ADMIN_EMAIL } from "./supabaseClient.js";
 
 const inr = (n) => "₹" + n.toLocaleString("en-IN");
 const FALLBACK = "/images/jade.jpg";
@@ -231,6 +232,15 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [activeNav, setActiveNav] = useState("HOME");
+  const [user, setUser] = useState(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState("in"); // "in" | "up" | "account"
+  const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
   const buy4Ref = useRef(null);
   const toastTimer = useRef(null);
 
@@ -295,6 +305,66 @@ export default function App() {
     return () => obs.disconnect();
   }, []);
 
+  /* auth session (Supabase) */
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => setUser(session?.user ?? null));
+    if (new URLSearchParams(window.location.search).has("signin")) setAuthOpen(true);
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const openAuth = () => {
+    setAuthError("");
+    setAuthMode(user ? "account" : "in");
+    setAuthOpen(true);
+  };
+
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    setAuthError("");
+    setAuthBusy(true);
+    try {
+      if (authMode === "up") {
+        const { data, error } = await supabase.auth.signUp({
+          email: authEmail.trim(),
+          password: authPassword,
+          options: { data: { full_name: authName.trim() } },
+        });
+        if (error) throw error;
+        if (data.session) {
+          setAuthOpen(false);
+          showToast(`Welcome to Ev Garden, ${authName.trim() || "gardener"}`);
+        } else {
+          setAuthMode("in");
+          setAuthError("Account created. Please confirm from the email we sent you, then sign in.");
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
+        if (error) throw error;
+        setAuthOpen(false);
+        showToast("Welcome back to Ev Garden");
+      }
+    } catch (err) {
+      const msg = err?.message || "Something went wrong. Please try again.";
+      setAuthError(msg.includes("Invalid login credentials") ? "Email or password is incorrect." : msg);
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleForgot = async () => {
+    if (!authEmail.trim()) { setAuthError("Enter your email above, then tap Forgot password."); return; }
+    const { error } = await supabase.auth.resetPasswordForEmail(authEmail.trim(), { redirectTo: window.location.origin + window.location.pathname });
+    setAuthError(error ? error.message : "Password reset email sent — check your inbox.");
+  };
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    setAuthOpen(false);
+    setAuthPassword("");
+    showToast("Signed out. Your bag is saved on this device.");
+  };
+
   const ringSize = 46, ringR = 19, ringC = 2 * Math.PI * ringR;
   const buy4Progress = Math.min(cartCount, 4) / 4;
   const unlocked = cartTotal >= 500;
@@ -330,7 +400,9 @@ export default function App() {
           <Logo />
           <div className="header-right">
             <button className="icon-btn" aria-label="Search plants" onClick={() => setSearchOpen((v) => !v)}>{I.search()}</button>
-            <button className="icon-btn" aria-label="Account" onClick={() => showToast("Sign-in opens soon — your bag is saved on this device")}>{I.user()}</button>
+            <button className="icon-btn" aria-label={user ? `Account: ${user.email}` : "Sign in"} onClick={openAuth}>
+              {user ? <span className="avatar-initial">{(user.user_metadata?.full_name || user.email || "E").charAt(0).toUpperCase()}</span> : I.user()}
+            </button>
             <button className="icon-btn" aria-label={`Bag, ${cartCount} items`} onClick={() => setCartOpen(true)}>
               {I.bag()}
               {cartCount > 0 && <span className="bag-badge">{cartCount}</span>}
@@ -731,7 +803,7 @@ export default function App() {
           {I.bag(23)}CART
           {cartCount > 0 && <span className="nav-count">{cartCount}</span>}
         </button>
-        <button className={activeNav === "ACCOUNT" ? "active" : ""} onClick={() => { setActiveNav("ACCOUNT"); showToast("Sign-in opens soon — your bag is saved on this device"); }}>
+        <button className={activeNav === "ACCOUNT" ? "active" : ""} onClick={() => { setActiveNav("ACCOUNT"); openAuth(); }}>
           {I.user(23)}ACCOUNT
         </button>
       </nav>
@@ -803,6 +875,62 @@ export default function App() {
             )}
           </aside>
         </>
+      )}
+
+      {/* ===== sign in / account modal ===== */}
+      {authOpen && (
+        <div className="auth-overlay" role="dialog" aria-modal="true" aria-label="Account">
+          <div className="auth-backdrop" onClick={() => setAuthOpen(false)} />
+          <div className="auth-card">
+            <button className="icon-btn auth-close" aria-label="Close" onClick={() => setAuthOpen(false)}>{I.close(19)}</button>
+            {authMode === "account" && user ? (
+              <div className="auth-account">
+                <span className="avatar-initial big">{(user.user_metadata?.full_name || user.email || "E").charAt(0).toUpperCase()}</span>
+                <h3>{user.user_metadata?.full_name || "Plant parent"}</h3>
+                <p className="auth-email">{user.email}</p>
+                {user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() && <span className="auth-role">Admin</span>}
+                <p className="auth-note">Your bag ({cartCount} item{cartCount === 1 ? "" : "s"}) is saved on this device.</p>
+                <button className="auth-submit" onClick={handleSignOut}>Sign out</button>
+              </div>
+            ) : (
+              <>
+                <div className="auth-logo"><Logo /></div>
+                <p className="auth-tagline">Welcome to Ev Garden — sign in for a faster checkout and care reminders.</p>
+                <div className="auth-tabs" role="tablist">
+                  <button role="tab" aria-selected={authMode === "in"} className={authMode === "in" ? "active" : ""} onClick={() => { setAuthMode("in"); setAuthError(""); }}>Sign in</button>
+                  <button role="tab" aria-selected={authMode === "up"} className={authMode === "up" ? "active" : ""} onClick={() => { setAuthMode("up"); setAuthError(""); }}>Create account</button>
+                </div>
+                <form onSubmit={handleAuthSubmit} className="auth-form">
+                  {authMode === "up" && (
+                    <label>
+                      <span>Your name</span>
+                      <input type="text" autoComplete="name" placeholder="e.g. Priya Sharma" value={authName} onChange={(e) => setAuthName(e.target.value)} required />
+                    </label>
+                  )}
+                  <label>
+                    <span>Email address</span>
+                    <input type="email" autoComplete="email" placeholder="Enter email address" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} required />
+                  </label>
+                  <label>
+                    <span>Password</span>
+                    <span className="auth-pw-wrap">
+                      <input type={showPw ? "text" : "password"} autoComplete={authMode === "up" ? "new-password" : "current-password"} placeholder={authMode === "up" ? "Min. 6 characters" : "Your password"} value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} required minLength={6} />
+                      <button type="button" className="auth-pw-toggle" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? "Hide password" : "Show password"}>{showPw ? "Hide" : "Show"}</button>
+                    </span>
+                  </label>
+                  {authError && <p className="auth-error" role="alert">{authError}</p>}
+                  <button className="auth-submit" type="submit" disabled={authBusy}>
+                    {authBusy ? "Please wait…" : authMode === "up" ? "Create account" : "Sign in"}
+                  </button>
+                </form>
+                {authMode === "in" && (
+                  <button className="auth-forgot" type="button" onClick={handleForgot}>Forgot password?</button>
+                )}
+                <p className="auth-note">New here? Create a free account — no spam, just plants.</p>
+              </>
+            )}
+          </div>
+        </div>
       )}
 
       {/* ===== toast ===== */}
