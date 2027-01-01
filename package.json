@@ -12,7 +12,7 @@
     "react-dom": "^18.2.0"
   },
   "devDependencies": {
-    "@vitejs/react": "^1.6.4",
+    "@vitejs/plugin-react": "^4.3.1",
     "vite": "^5.2.0"
   }
 }
