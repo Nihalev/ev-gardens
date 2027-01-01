@@ -222,7 +222,6 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [bannerOff, setBannerOff] = useState(false);
   const [heroIdx, setHeroIdx] = useState(0);
   const [activeCat, setActiveCat] = useState("All");
   const [toast, setToast] = useState(null);
@@ -541,22 +540,6 @@ export default function App() {
           </div>
         )}
       </header>
-
-      {/* ===== app banner ===== */}
-      {!bannerOff && (
-        <div className="app-banner">
-          <div className="app-banner-inner">
-            <div>
-              <b>Download the Ev Garden App</b>
-              <span>Get Extra <em>₹50 OFF</em> on orders above ₹799</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <button className="app-banner-btn" onClick={() => showToast("The Ev Garden app is coming soon to your phone")}>Download Now {I.arrowR(15)}</button>
-              <button className="app-banner-close" aria-label="Dismiss app banner" onClick={() => setBannerOff(true)}>{I.close(16)}</button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {view === "admin" ? (
         <main className="admin-main">
