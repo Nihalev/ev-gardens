@@ -140,9 +140,9 @@ function mapApiProduct(p) {
     price,
     mrp,
     off: mrp ? Math.round((1 - price / mrp) * 100) : null,
-    // API has no rating fields yet — deterministic placeholders keep the card chips consistent
-    rating: Math.min(5, 4.6 + ((p.id * 7) % 5) * 0.1),
-    reviews: 40 + ((p.id * 137) % 400),
+    // Real API rating/reviews when present; deterministic fallback otherwise
+    rating: Number(p.rating) > 0 ? Number(p.rating) : Math.min(5, 4.6 + ((p.id * 7) % 5) * 0.1),
+    reviews: Number(p.reviews_count ?? p.reviews) > 0 ? Number(p.reviews_count ?? p.reviews) : 40 + ((p.id * 137) % 400),
     img: p.product_image || FALLBACK,
     best: !!p.is_bestseller,
     cat: p.category || "Plants",
