@@ -750,6 +750,11 @@ a { color: inherit; }
   position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
   background: none; border: none; color: var(--green); font-weight: 700; font-size: 13px; padding: 6px 8px;
 }
+.auth-notice {
+  margin: 0; background: #e6f4ea; color: #075e3b;
+  border: 1px solid #bfe3cd; border-radius: 10px;
+  padding: 11px 14px; font-size: 13.5px; line-height: 1.45;
+}
 .auth-error {
   margin: 0; background: #fdecea; color: #a51f16;
   border: 1px solid #f5c6c0; border-radius: 10px;

@@ -216,8 +216,8 @@ function ProductCard({ p, variant = "grid", added, onAdd }) {
 
 /* ----------------------------- app ----------------------------- */
 export default function App() {
-  const [cart, setCart] = useState({}); // id -> qty (display ids for rails map to srcId)
-  const [cartItems, setCartItems] = useState({}); // cart key -> {product snapshot, qty}
+  const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem("ev-garden-cart-added")) || {}; } catch { return {}; } }); // id -> qty (display ids for rails map to srcId)
+  const [cartItems, setCartItems] = useState(() => { try { return JSON.parse(localStorage.getItem("ev-garden-cart-items")) || {}; } catch { return {}; } }); // cart key -> {product snapshot, qty}
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -245,6 +245,7 @@ export default function App() {
   const [authPassword, setAuthPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [authNotice, setAuthNotice] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const buy4Ref = useRef(null);
   const toastTimer = useRef(null);
@@ -257,6 +258,14 @@ export default function App() {
 
   const cartCount = useMemo(() => Object.values(cartItems).reduce((a, i) => a + i.qty, 0), [cartItems]);
   const cartTotal = useMemo(() => Object.values(cartItems).reduce((a, i) => a + i.qty * i.price, 0), [cartItems]);
+
+  /* persist bag on this device */
+  useEffect(() => {
+    try {
+      localStorage.setItem("ev-garden-cart-items", JSON.stringify(cartItems));
+      localStorage.setItem("ev-garden-cart-added", JSON.stringify(cart));
+    } catch { /* storage unavailable */ }
+  }, [cartItems, cart]);
 
   const addToCart = (p) => {
     const key = p.srcId || p.id;
@@ -301,14 +310,15 @@ export default function App() {
     return () => window.removeEventListener("scroll", fn);
   }, []);
 
-  /* buy4 section visibility for sticky bar swap */
+  /* buy4 section visibility for sticky bar swap (re-observe after returning from admin) */
   useEffect(() => {
+    if (view !== "home") return;
     const el = buy4Ref.current;
     if (!el) return;
     const obs = new IntersectionObserver(([e]) => setBuy4Visible(e.isIntersecting), { rootMargin: "-35% 0px -45% 0px" });
     obs.observe(el);
     return () => obs.disconnect();
-  }, []);
+  }, [view]);
 
   /* auth session (Supabase) */
   useEffect(() => {
@@ -320,6 +330,7 @@ export default function App() {
 
   const openAuth = () => {
     setAuthError("");
+    setAuthNotice("");
     setAuthMode(user ? "account" : "in");
     setAuthOpen(true);
   };
@@ -327,6 +338,7 @@ export default function App() {
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setAuthError("");
+    setAuthNotice("");
     setAuthBusy(true);
     try {
       if (authMode === "up") {
@@ -358,9 +370,10 @@ export default function App() {
   };
 
   const handleForgot = async () => {
-    if (!authEmail.trim()) { setAuthError("Enter your email above, then tap Forgot password."); return; }
+    if (!authEmail.trim()) { setAuthError("Enter your email above, then tap Forgot password."); setAuthNotice(""); return; }
     const { error } = await supabase.auth.resetPasswordForEmail(authEmail.trim(), { redirectTo: window.location.origin + window.location.pathname });
-    setAuthError(error ? error.message : "Password reset email sent — check your inbox.");
+    if (error) { setAuthError(error.message); setAuthNotice(""); }
+    else { setAuthError(""); setAuthNotice("Password reset email sent — check your inbox."); }
   };
 
   const handleSignOut = async () => {
@@ -525,7 +538,7 @@ export default function App() {
         </div>
         {searchOpen && (
           <div className="search-row">
-            <form className="search-box" role="search" onSubmit={(e) => { e.preventDefault(); document.getElementById("buy4")?.scrollIntoView({ behavior: "smooth" }); }}>
+            <form className="search-box" role="search" onSubmit={(e) => { e.preventDefault(); if (view === "admin") { goHome(); setTimeout(() => document.getElementById("buy4")?.scrollIntoView({ behavior: "smooth" }), 350); } else document.getElementById("buy4")?.scrollIntoView({ behavior: "smooth" }); }}>
               {I.search(20)}
               <input
                 autoFocus
@@ -549,7 +562,7 @@ export default function App() {
               <p>{user ? `${user.email} · ${role || "…"}` : "Ev Garden management"}</p>
             </div>
             <div className="admin-head-actions">
-              <button className="btn-cream-outline" onClick={loadAdmin} disabled={adminLoading}>{adminLoading ? "Refreshing…" : "Refresh"}</button>
+              {user && <button className="btn-cream-outline" onClick={loadAdmin} disabled={adminLoading}>{adminLoading ? "Refreshing…" : "Refresh"}</button>}
               <button className="btn-deep small" onClick={goHome}>Back to store</button>
             </div>
           </div>
@@ -942,11 +955,11 @@ export default function App() {
           </form>
         )}
         <div className="socials">
-          <a href="#top" aria-label="Facebook" onClick={(e) => e.preventDefault()}><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.5-1 1-1h2.5V2.5H14c-2.8 0-4 2-4 4.2v1.8H7.5V12H10v9.5h4V12h2.6l.4-3.5H14Z" /></svg></a>
-          <a href="#top" aria-label="Instagram" onClick={(e) => e.preventDefault()}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a>
-          <a href="#top" aria-label="YouTube" onClick={(e) => e.preventDefault()}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12s0-3.4-.4-4.8a2.5 2.5 0 0 0-1.8-1.8C18.3 5 12 5 12 5s-6.3 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.6 2 12 2 12s0 3.4.4 4.8a2.5 2.5 0 0 0 1.8 1.8c1.5.4 7.8.4 7.8.4s6.3 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.4.4-4.8.4-4.8ZM10 15.5v-7l6 3.5-6 3.5Z" /></svg></a>
-          <a href="#top" aria-label="LinkedIn" onClick={(e) => e.preventDefault()}><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3V9Zm6 0h3.8v1.7h.1c.5-1 1.8-2 3.7-2 4 0 4.7 2.6 4.7 6V21h-4v-5.5c0-1.3 0-3-1.9-3-1.9 0-2.2 1.4-2.2 2.9V21H9V9Z" /></svg></a>
-          <a href="#top" aria-label="X" onClick={(e) => e.preventDefault()}><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3l-6.7 7.7L22 21h-6.2l-4.8-6.3L5.4 21h-3l7.2-8.2L2 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5Z" /></svg></a>
+          <a href="https://www.facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.5-1 1-1h2.5V2.5H14c-2.8 0-4 2-4 4.2v1.8H7.5V12H10v9.5h4V12h2.6l.4-3.5H14Z" /></svg></a>
+          <a href="https://www.instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a>
+          <a href="https://www.youtube.com" target="_blank" rel="noreferrer" aria-label="YouTube"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12s0-3.4-.4-4.8a2.5 2.5 0 0 0-1.8-1.8C18.3 5 12 5 12 5s-6.3 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.6 2 12 2 12s0 3.4.4 4.8a2.5 2.5 0 0 0 1.8 1.8c1.5.4 7.8.4 7.8.4s6.3 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.4.4-4.8.4-4.8ZM10 15.5v-7l6 3.5-6 3.5Z" /></svg></a>
+          <a href="https://www.linkedin.com" target="_blank" rel="noreferrer" aria-label="LinkedIn"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3V9Zm6 0h3.8v1.7h.1c.5-1 1.8-2 3.7-2 4 0 4.7 2.6 4.7 6V21h-4v-5.5c0-1.3 0-3-1.9-3-1.9 0-2.2 1.4-2.2 2.9V21H9V9Z" /></svg></a>
+          <a href="https://x.com" target="_blank" rel="noreferrer" aria-label="X"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3l-6.7 7.7L22 21h-6.2l-4.8-6.3L5.4 21h-3l7.2-8.2L2 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5Z" /></svg></a>
         </div>
 
         <div className="footer-accordions">
@@ -965,9 +978,9 @@ export default function App() {
         </div>
 
         <div className="footer-terms">
-          <a href="#top">Terms &amp; Conditions</a><span aria-hidden="true">·</span>
-          <a href="#top">Shipping Policy</a><span aria-hidden="true">·</span>
-          <a href="#top">Privacy Policy</a>
+          <a href="#terms" onClick={(e) => { e.preventDefault(); showToast("Terms & Conditions page coming soon"); }}>Terms &amp; Conditions</a><span aria-hidden="true">·</span>
+          <a href="#shipping" onClick={(e) => { e.preventDefault(); showToast("Shipping Policy page coming soon"); }}>Shipping Policy</a><span aria-hidden="true">·</span>
+          <a href="#privacy" onClick={(e) => { e.preventDefault(); showToast("Privacy Policy page coming soon"); }}>Privacy Policy</a>
         </div>
 
         <div className="badge-marquee" aria-hidden="true">
@@ -1123,8 +1136,8 @@ export default function App() {
                 <div className="auth-logo"><Logo /></div>
                 <p className="auth-tagline">Welcome to Ev Garden — sign in for a faster checkout and care reminders.</p>
                 <div className="auth-tabs" role="tablist">
-                  <button role="tab" aria-selected={authMode === "in"} className={authMode === "in" ? "active" : ""} onClick={() => { setAuthMode("in"); setAuthError(""); }}>Sign in</button>
-                  <button role="tab" aria-selected={authMode === "up"} className={authMode === "up" ? "active" : ""} onClick={() => { setAuthMode("up"); setAuthError(""); }}>Create account</button>
+                  <button role="tab" aria-selected={authMode === "in"} className={authMode === "in" ? "active" : ""} onClick={() => { setAuthMode("in"); setAuthError(""); setAuthNotice(""); }}>Sign in</button>
+                  <button role="tab" aria-selected={authMode === "up"} className={authMode === "up" ? "active" : ""} onClick={() => { setAuthMode("up"); setAuthError(""); setAuthNotice(""); }}>Create account</button>
                 </div>
                 <form onSubmit={handleAuthSubmit} className="auth-form">
                   {authMode === "up" && (
@@ -1144,6 +1157,7 @@ export default function App() {
                       <button type="button" className="auth-pw-toggle" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? "Hide password" : "Show password"}>{showPw ? "Hide" : "Show"}</button>
                     </span>
                   </label>
+                  {authNotice && <p className="auth-notice" role="status">{authNotice}</p>}
                   {authError && <p className="auth-error" role="alert">{authError}</p>}
                   <button className="auth-submit" type="submit" disabled={authBusy}>
                     {authBusy ? "Please wait…" : authMode === "up" ? "Create account" : "Sign in"}
