@@ -117,6 +117,39 @@ const EXTRA = [
 
 const ALL_PRODUCTS = [...BUY4, ...EXTRA];
 
+/* Live store API (evgardens-api) — homepage products come from here when available */
+const API_URL = "https://evgardens-api.vercel.app/api/item/";
+const CAT_MAP = {
+  Plants: ["Succulent", "Indoor tropical", "Flowering", "Plants"],
+  Pots: ["Terracotta Pots", "Ceramic Pots", "Pots"],
+  Soils: ["Potting Soil", "Soils"],
+  Fertilisers: ["Plant Food", "Organic Care", "Fertilisers"],
+  Seeds: ["Herb Seeds", "Flower Seeds", "Seeds"],
+  "Garden Tools": ["Hand Tools", "Spray Bottles", "Plant Hangers", "Garden Tools"],
+};
+const EASY_CATS = ["Succulent", "Indoor tropical", "Flowering"];
+function mapApiProduct(p) {
+  const price = Number(p.retail_price || 0);
+  const mrpRaw = Number(p.compare_at_price || 0);
+  const mrp = mrpRaw > price ? mrpRaw : null;
+  return {
+    id: `api-${p.id}`,
+    srcId: `api-${p.id}`,
+    name: p.product_name,
+    sub: p.description || p.category || "",
+    price,
+    mrp,
+    off: mrp ? Math.round((1 - price / mrp) * 100) : null,
+    // API has no rating fields yet — deterministic placeholders keep the card chips consistent
+    rating: Math.min(5, 4.6 + ((p.id * 7) % 5) * 0.1),
+    reviews: 40 + ((p.id * 137) % 400),
+    img: p.product_image || FALLBACK,
+    best: !!p.is_bestseller,
+    cat: p.category || "Plants",
+    stock: typeof p.stock_quantity === "number" ? p.stock_quantity : undefined,
+  };
+}
+
 const EASY = [
   { id: "easy-peace", srcId: "peace-buy4", name: "Peace Lily Plant", sub: "Stunning air-purifying plant", price: 299, mrp: 350, off: 15, rating: 4.8, reviews: 449, img: "/images/peace-lily.jpg", best: true },
   { id: "easy-jade", srcId: "jade", name: "Jade Mini Plant", sub: "Easy-care lucky succulent", price: 249, mrp: 300, off: 17, rating: 4.8, reviews: 418, img: "/images/jade-easy.jpg", best: true },
@@ -183,6 +216,7 @@ function RatingChip({ rating, reviews }) {
 }
 
 function ProductCard({ p, variant = "grid", added, onAdd }) {
+  const soldOut = p.stock === 0;
   return (
     <article className="pcard">
       <div className="pcard-media">
@@ -200,12 +234,12 @@ function ProductCard({ p, variant = "grid", added, onAdd }) {
             {p.mrp && <s>{inr(p.mrp)}</s>}
           </span>
           {variant === "rail" ? (
-            <button className={`add-circle${added ? " added" : ""}`} onClick={() => onAdd(p)} aria-label={added ? `${p.name} added to bag` : `Add ${p.name} to bag`}>
-              {added ? I.check(18) : I.bagFill(19)}
+            <button className={`add-circle${added ? " added" : ""}`} disabled={soldOut} onClick={() => onAdd(p)} aria-label={soldOut ? `${p.name} sold out` : added ? `${p.name} added to bag` : `Add ${p.name} to bag`}>
+              {added && !soldOut ? I.check(18) : I.bagFill(19)}
             </button>
           ) : (
-            <button className={`add-pill${added ? " added" : ""}`} onClick={() => onAdd(p)} aria-label={`Add ${p.name} to bag`}>
-              {added ? <>{I.check(14)} Added</> : "Add"}
+            <button className={`add-pill${added && !soldOut ? " added" : ""}`} disabled={soldOut} onClick={() => onAdd(p)} aria-label={soldOut ? `${p.name} sold out` : `Add ${p.name} to bag`}>
+              {soldOut ? "Sold out" : added ? <>{I.check(14)} Added</> : "Add"}
             </button>
           )}
         </div>
@@ -232,6 +266,7 @@ export default function App() {
   const [subscribed, setSubscribed] = useState(false);
   const [activeNav, setActiveNav] = useState("HOME");
   const [view, setView] = useState(() => (window.location.hash === "#admin" ? "admin" : "home"));
+  const [apiProducts, setApiProducts] = useState(null);
   const [role, setRole] = useState(null);
   const [adminData, setAdminData] = useState({ stats: null, plants: [], orders: [], messages: [], audit: [] });
   const [adminLoading, setAdminLoading] = useState(false);
@@ -283,12 +318,34 @@ export default function App() {
     });
   };
 
+  /* fetch live catalogue from evgardens-api (static data remains as fallback) */
+  useEffect(() => {
+    let cancelled = false;
+    fetch(API_URL)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("bad response"))))
+      .then((r) => { if (!cancelled) setApiProducts(Array.isArray(r) ? r : r.data || []); })
+      .catch(() => { if (!cancelled) setApiProducts([]); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const usingApi = !!(apiProducts && apiProducts.length);
+  const apiList = useMemo(() => (apiProducts || []).map(mapApiProduct), [apiProducts]);
+  const easyList = usingApi ? apiList.filter((p) => EASY_CATS.includes(p.cat)) : EASY;
+  const statementList = usingApi ? [...apiList].sort((a, b) => b.price - a.price).slice(0, 4) : STATEMENT;
+
   const filteredBuy4 = useMemo(() => {
-    let list = activeCat === "All" ? BUY4 : ALL_PRODUCTS.filter((p) => p.cat === activeCat);
+    let list;
+    if (activeCat === "All") {
+      list = usingApi ? apiList : BUY4;
+    } else {
+      const cats = CAT_MAP[activeCat] || [activeCat];
+      const fromApi = usingApi ? apiList.filter((p) => cats.includes(p.cat)) : [];
+      list = fromApi.length ? fromApi : ALL_PRODUCTS.filter((p) => cats.includes(p.cat));
+    }
     const q = query.trim().toLowerCase();
-    if (q) list = list.filter((p) => `${p.name} ${p.sub}`.toLowerCase().includes(q));
+    if (q) list = list.filter((p) => `${p.name} ${p.sub} ${p.cat}`.toLowerCase().includes(q));
     return list;
-  }, [activeCat, query]);
+  }, [activeCat, query, usingApi, apiList]);
 
   const goCategory = (c) => {
     setActiveCat(c.cat);
@@ -779,11 +836,11 @@ export default function App() {
         <section id="easy">
           <div className="section-head"><h2>Easy-Care Plants</h2></div>
           <div className="rail">
-            {EASY.map((p) => (
+            {easyList.map((p) => (
               <ProductCard key={p.id} p={p} variant="rail" added={!!cart[p.id]} onAdd={addToCart} />
             ))}
           </div>
-          <RailDots total={EASY.length} />
+          <RailDots total={easyList.length} />
           <button className="view-all" onClick={() => document.getElementById("buy4")?.scrollIntoView({ behavior: "smooth" })}>View all</button>
         </section>
 
@@ -791,11 +848,11 @@ export default function App() {
         <section id="statement">
           <div className="section-head"><h2>Statement Big Plant</h2></div>
           <div className="rail">
-            {STATEMENT.map((p) => (
+            {statementList.map((p) => (
               <ProductCard key={p.id} p={p} variant="rail" added={!!cart[p.id]} onAdd={addToCart} />
             ))}
           </div>
-          <RailDots total={STATEMENT.length} />
+          <RailDots total={statementList.length} />
           <button className="view-all" onClick={() => document.getElementById("buy4")?.scrollIntoView({ behavior: "smooth" })}>View all</button>
         </section>
 
